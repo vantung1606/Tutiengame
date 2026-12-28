@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { BONES, NB, UPPER, HAND, clips, type Clip, type Fingers } from './clips';
+import { BONES, NB, UPPER, HAND, REST, clips, type Clip, type Fingers } from './clips';
 import { toon, outlineMaterial, type ToonMaterial } from '../render/toon';
 import { swordGeometry, swordMaterial } from './sword';
 
@@ -82,6 +82,12 @@ export class Avatar {
     for (let i = 0; i < NB; i++) this.pose[i * 4 + 3] = 1;
     this.play(this.idleClip, { fade: 0, from: Math.random() * 2 }); this.ready = true; this.update(0.016);
   }
+  /** bộ xương người dùng chung clip nhưng thân ghép từ hình khối riêng (Thạch Linh...) */
+  static createRig(k: number, make: (bone: (n: string) => number, rest: Record<string, THREE.Vector3>) => THREE.BufferGeometry, mat: THREE.Material) {
+    const a = new Avatar(); a.look = { model: 'guard', cloth: '', hair: 0 }; const PAR: Record<string, string> = { spine: 'hips', chest: 'spine', upperChest: 'chest', neck: 'upperChest', head: 'neck' }; for (const s of ['l', 'r']) Object.assign(PAR, { [s + '_shoulder']: 'upperChest', [s + '_upperArm']: s + '_shoulder', [s + '_lowerArm']: s + '_upperArm', [s + '_hand']: s + '_lowerArm', [s + '_upperLeg']: 'hips', [s + '_lowerLeg']: s + '_upperLeg', [s + '_foot']: s + '_lowerLeg', [s + '_toes']: s + '_foot' });
+    const rest: Record<string, THREE.Vector3> = {}; for (const b of BONES) { const m = b.startsWith('r_') ? 'l_' + b.slice(2) : b; const r = REST[m] ?? [0.05, 0.044, 0.104]; rest[b] = new THREE.Vector3(b.startsWith('r_') ? -r[0] : r[0], r[1], r[2]).multiplyScalar(k); }
+    const bones = BONES.map((b) => { const o = new THREE.Bone(); o.name = b; a.bone[b] = o; return o; }); BONES.forEach((b, i) => { const p = PAR[b]; bones[i].position.copy(rest[b]); if (p) { bones[i].position.sub(rest[p]); a.bone[p].add(bones[i]); } }); a.body = new THREE.Group(); a.body.add(bones[0]); a.root.add(a.body); a.body.updateMatrixWorld(true); const g = make((n) => BONES.indexOf(n as (typeof BONES)[number]), rest); const m = new THREE.SkinnedMesh(g, mat); m.bind(new THREE.Skeleton(bones)); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; a.body.add(m); a.bl = bones; a.hipRestY = rest.hips.y; a.legL = k; a.curLod = 2; a.simLevel = 0; for (let i = 0; i < NB; i++) a.pose[i * 4 + 3] = 1; a.play(a.idleClip, { fade: 0 }); a.ready = true; return a;
+  }
   setOutline(on: boolean) {
     if (on && !this.outlines.length) for (const s of this.meshes) { if (s.userData.k === 'eyes') continue; const c = new THREE.SkinnedMesh(s.geometry, outlineMaterial()); c.bind(s.skeleton, s.bindMatrix); c.frustumCulled = false; if (s.morphTargetInfluences) c.morphTargetInfluences = s.morphTargetInfluences; s.parent!.add(c); this.outlines.push(c); }
     for (const o of this.outlines) o.visible = on;
@@ -98,7 +104,8 @@ export class Avatar {
     else { this.bone.hips.add(this.sword); this.sword.position.copy(this.scabbard!.position); this.sword.rotation.copy(this.scabbard!.rotation); }
     this.fingerPreset[1] = on ? HAND.grip : HAND.relax;
   }
-  setLod(l: number) { if (l === this.curLod) return; this.curLod = l; for (const m of this.meshes) m.geometry.index = this.lod[m.userData.k][l]; }
+  lodIndex(k: string, l: number) { return this.lod[k][l]; }
+  setLod(l: number) { if (l === this.curLod || !this.meshes.length) return; this.curLod = l; for (const m of this.meshes) m.geometry.index = this.lod[m.userData.k][l]; }
 
   // ───────── hoạt ảnh ─────────
   private startFade(d: number) { this.snap.set(this.pose); this.hipS.set(this.hip); this.fadeD = Math.max(d, 1e-3); this.fade = d > 0 ? 1 : 0; }
@@ -177,7 +184,7 @@ export class Avatar {
           lo = Math.max(lo, c.rest[k] * 0.35);
         } else { const bd = back.x * dx + back.z * dz; lo = Math.atan2(bd, Math.max(0.05, -back.y)) + (k < 2 ? 0.10 : 0.02); }
         tg = Math.max(tg, lo); const L = c.len[k]; // không xuyên đất
-        const drop = Math.max(0.0, y - 0.03); if (drop < L) { const fl = Math.acos(clamp(drop / L, 0, 1)); lo = Math.max(lo, fl); tg = Math.max(tg, fl); }
+        const drop = Math.max(0.0, y - 0.07); if (drop < L) { const fl = Math.acos(clamp(drop / L, 0, 1)); lo = Math.max(lo, fl); tg = Math.max(tg, fl); }
         c.vel[k] += ((tg - c.phi[k]) * K - c.vel[k] * C) * dt; c.phi[k] += c.vel[k] * dt; if (c.phi[k] < lo) { c.phi[k] = lo; if (c.vel[k] < 0) c.vel[k] = 0; } if (c.phi[k] > 1.9) { c.phi[k] = 1.9; c.vel[k] = 0; }
         y -= Math.cos(c.phi[k]) * L;
       }

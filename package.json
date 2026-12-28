@@ -10,6 +10,8 @@
     "test": "node tests/run.mjs"
   },
   "dependencies": {
+    "@fontsource/be-vietnam-pro": "^6.0.1",
+    "@fontsource/cormorant-garamond": "^6.0.1",
     "three": "^0.188.0"
   },
   "devDependencies": {

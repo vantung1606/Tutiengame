@@ -1,0 +1,11 @@
+// Khung chạy thử: mở game trong Chrome, điều khiển đồng hồ game bằng tay để kết quả ổn định
+import { chromium } from 'playwright-core'; import fs from 'node:fs';
+export const URL0 = process.env.URL ?? 'http://127.0.0.1:5199/'; export const OUT = 'tests/out/'; fs.mkdirSync(OUT, { recursive: true });
+export async function launch() { return chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] }); }
+export async function open(b, { w = 412, h = 915, touch = true, dpr = 1, set = {}, save = null, start = true, live = false } = {}) {
+  const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, deviceScaleFactor: dpr }); const errs = []; const p = await c.newPage(); p.on('console', (m) => { const t = m.text(); if (m.type() === 'error' || (m.type() === 'warning' && !/GL Driver|GPU stall/.test(t))) errs.push(t.slice(0, 700)); }); p.on('pageerror', (e) => errs.push('PAGE ' + e.message + ' ' + (e.stack ?? '').split('\n').slice(1, 4).join('|'))); p.on('requestfailed', (r) => errs.push('REQ ' + r.url())); p.on('response', (r) => { if (r.status() >= 400) errs.push(r.status() + ' ' + r.url()); });
+  await p.addInitScript(([s, sv]) => { if (!localStorage.getItem('tvtl.set.v1')) localStorage.setItem('tvtl.set.v1', JSON.stringify(s)); if (sv && !localStorage.getItem('tvtl.save.v1')) localStorage.setItem('tvtl.save.v1', JSON.stringify(sv)); }, [{ gfx: 'med', ...set }, save]);
+  await p.goto(URL0 + '?test'); await p.waitForFunction('window.__g?.ui && !document.getElementById("boot")', null, { timeout: 180000 }); if (!live) await p.evaluate(() => { const g = window.__g; g.running = false; window.run = (sec, draw = false) => { for (let t = 0; t < sec; t += 1 / 60) { g.input.update(1 / 60); g.step(1 / 60); } if (draw) g.draw(); }; });
+  if (start) { await p.evaluate(() => document.querySelector('.titl .btn')?.click()); if (!live) await p.evaluate(() => run(0.1)); } p.errs = errs; return p;
+}
+export const shot = async (p, n) => { await p.evaluate(() => { const g = window.__g; if (!g.running) { g.draw(); } }); await p.screenshot({ path: OUT + n + '.jpg', type: 'jpeg', quality: 88 }); };

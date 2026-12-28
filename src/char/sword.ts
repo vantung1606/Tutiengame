@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { link } from '../render/env';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 export interface SwordLook { blade: number; guard: number; grip: number; glow: number; len: number; wide: number }
@@ -37,6 +38,6 @@ export function swordGeometry(id: string): THREE.BufferGeometry {
 export function swordMaterial(id: string) {
   const s = SWORDS[id] ?? SWORDS.sat;
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.32, emissive: s.glow, emissiveIntensity: 0.7 }); m.name = 'sword';
-  m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= vColor.rgb;').replace('#include <opaque_fragment>', 'outgoingLight += vColor.rgb * vColor.a * ( 0.22 + 0.5 * smoothstep( 0.2, 0.9, reflect( -normalize( vViewPosition ), normal ).y ) );\n#include <opaque_fragment>'); };
+  m.onBeforeCompile = (sh) => { link(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= vColor.rgb;').replace('#include <opaque_fragment>', 'outgoingLight += vColor.rgb * vColor.a * ( 0.22 + 0.5 * smoothstep( 0.2, 0.9, reflect( -normalize( vViewPosition ), normal ).y ) );\n#include <opaque_fragment>'); };
   return m;
 }

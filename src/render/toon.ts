@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { link } from './env';
 
 /** Uniform dùng chung cho mọi vật liệu nhân vật: đổi 1 chỗ, toàn cảnh đổi theo. */
 export const toonShared = {
@@ -61,6 +62,7 @@ export function toon(o: ToonOpts): ToonMaterial {
   if (o.kind === 'eyes') { m.transparent = true; m.alphaTest = 0.02; m.depthWrite = true; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -1; }
   const K = o.kind.toUpperCase();
   m.onBeforeCompile = (sh) => {
+    link(sh);
     Object.assign(sh.uniforms, m.fx, toonShared, { uTip: tip });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
@@ -92,7 +94,8 @@ export function toon(o: ToonOpts): ToonMaterial {
           #endif
           diffuseColor *= tx;
         #endif
-        if ( uDissolve > 0.0 ) { float dn = n3( vObj * 14.0 ) * 0.7 + n3( vObj * 37.0 ) * 0.3; if ( dn < uDissolve ) discard; }`)
+        if ( uDissolve > 0.0 ) { float dn = n3( vObj * 14.0 ) * 0.7 + n3( vObj * 37.0 ) * 0.3; if ( dn < uDissolve ) discard; }
+        if ( uGhost > 0.0 && h31( vec3( floor( gl_FragCoord.xy ), 1.0 ) ) > smoothstep( 0.1, 0.95, vObj.y ) * 0.9 + 1.0 - uGhost ) discard;`)
       .replace('#include <lights_lambert_pars_fragment>', `#include <lights_lambert_pars_fragment>
         ${DIRECT}
         #undef RE_Direct
@@ -112,6 +115,7 @@ export function toon(o: ToonOpts): ToonMaterial {
             outgoingLight = mix( outgoingLight, outgoingLight * 0.55 + diffuseColor.rgb * env * 0.9, gMetal * 0.8 );
           #endif
           outgoingLight += uGlow * ( 0.25 + 1.2 * pow( fr, 2.0 ) );
+          if ( uGhost > 0.0 ) { float gl = dot( outgoingLight, vec3( 0.3, 0.6, 0.1 ) ); outgoingLight = mix( outgoingLight, vec3( 0.16, 0.42, 0.62 ) * ( gl * 1.4 + 0.12 ) + vec3( 0.25, 0.75, 1.0 ) * pow( fr, 2.0 ) * 0.9, uGhost ); }
           if ( uDissolve > 0.0 ) { float dn = n3( vObj * 14.0 ) * 0.7 + n3( vObj * 37.0 ) * 0.3; outgoingLight += uFlashColor * 3.0 * smoothstep( 0.09, 0.0, dn - uDissolve ); }
           outgoingLight = mix( outgoingLight, uFlashColor * ( 0.65 + 0.8 * fr ), uFlash );
           #ifdef K_EYES
@@ -128,6 +132,7 @@ export function toon(o: ToonOpts): ToonMaterial {
 export function outlineMaterial(): THREE.MeshBasicMaterial {
   const m = new THREE.MeshBasicMaterial({ color: 0x1a1420, side: THREE.BackSide, fog: true });
   m.onBeforeCompile = (sh) => {
+    link(sh);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 color;')
       .replace('#include <project_vertex>', `
