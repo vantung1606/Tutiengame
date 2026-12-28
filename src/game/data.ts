@@ -5,7 +5,7 @@ const TANG = ['tầng 1', 'tầng 2', 'tầng 3', 'tầng 4', 'tầng 5', 'tần
 /** gate = điều kiện để BƯỚC VÀO cảnh giới đó */
 export const REALMS: Realm[] = [
   { id: 'pham', name: 'Phàm Nhân', stages: [''], need: 60, grow: 1, qi: 6, color: 0xcfc8b8, gate: { text: '' }, unlock: '', tribulation: 0 },
-  { id: 'ngungkhi', name: 'Ngưng Khí', stages: TANG, need: 90, grow: 1.27, qi: 7, color: 0x8fe0d0, gate: { text: 'Dẫn linh khí nhập thể' }, unlock: 'Linh lực, kiếm thuật và pháp thuật sơ cấp', tribulation: 0 },
+  { id: 'ngungkhi', name: 'Ngưng Khí', stages: TANG, need: 160, grow: 1.3, qi: 7, color: 0x8fe0d0, gate: { text: 'Dẫn linh khí nhập thể' }, unlock: 'Linh lực, kiếm thuật và pháp thuật sơ cấp', tribulation: 0 },
   { id: 'trucco', name: 'Trúc Cơ', stages: KY, need: 1000, grow: 1.42, qi: 15, color: 0x6fc4ff, gate: { item: 'trucCoDan', n: 1, text: 'Cần 1 Trúc Cơ Đan để tẩy kinh phạt tủy' }, unlock: 'Ngự Kiếm, Hỏa Long, Lôi Đình, Kết Giới', tribulation: 0 },
   { id: 'ketdan', name: 'Kết Đan', stages: KY, need: 3600, grow: 1.42, qi: 34, color: 0xffd36a, gate: { boss: 1, text: 'Đánh bại Huyết Ma Kiếm Tôn ít nhất 1 lần' }, unlock: 'Kiếm Trận, Sát Lục Ý Cảnh, Kiếm Ý', tribulation: 3 },
   { id: 'nguyenanh', name: 'Nguyên Anh', stages: KY, need: 12000, grow: 1.45, qi: 80, color: 0xc79bff, gate: { item: 'nguyenAnhQua', n: 1, boss: 3, text: 'Cần 1 Nguyên Anh Quả và 3 lần trảm Kiếm Tôn' }, unlock: 'Không Gian Ý Cảnh', tribulation: 5 },

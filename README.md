@@ -1,0 +1,47 @@
+# Thanh Vân Tiên Lộ
+
+Game tu tiên 3D góc nhìn thứ ba, chạy thẳng trên trình duyệt điện thoại và PC. Three.js, TypeScript, Vite. Không có máy chủ: tiến độ lưu trong trình duyệt của từng máy.
+
+## Chạy
+
+    npm ci
+    npm run dev        # mở trên máy; điện thoại cùng Wi-Fi dùng địa chỉ mạng Vite in ra
+    npm run build      # kiểm tra kiểu rồi xuất ra dist/
+
+## Điều khiển
+
+| | Điện thoại | PC |
+|---|---|---|
+| Di chuyển | Cần trái | WASD |
+| Xoay camera, thu phóng | Vuốt màn hình, chụm hai ngón | Chuột, con lăn |
+| Đánh, kỹ năng | Cụm nút phải | Chuột trái, 1–5 |
+| Né, nhảy | Nút quanh nút đánh | Shift, Space |
+| Khóa mục tiêu, tọa thiền | Nút trên HUD | Tab, X |
+| Tương tác | Nút hiện khi lại gần | F |
+| Đan dược | Nút bình | Q, R |
+| Menu | Nút menu | G, B, C, K, M, J, V |
+
+Tay cầm chuẩn cũng dùng được.
+
+## Mã nguồn
+
+- `src/render`: shader nhân vật, sương mù, ánh sáng, hậu kỳ
+- `src/char`: nhân vật, hoạt ảnh, vải và tóc, kiếm
+- `src/world`: địa hình, kiến trúc, cây cỏ, nước, trời, bí cảnh
+- `src/combat`: thực thể, hiệu ứng, từng kỹ năng
+- `src/game`: dữ liệu cân bằng (`data.ts`), lưu trữ, người chơi, quái, NPC, vòng lặp
+- `src/ui`: HUD và cửa sổ
+- `tools`: script dựng nhân vật và texture từ nguồn gốc
+
+Thêm cảnh giới, kỹ năng, vật phẩm, nhiệm vụ: bắt đầu từ `src/game/data.ts`. Nguyên tắc giao diện: [DESIGN.md](DESIGN.md). Nguồn tài nguyên: [CREDITS.md](CREDITS.md).
+
+## Kiểm tra
+
+    npx vite --port 5199 --host 127.0.0.1
+    npm test                 # hoặc: node tests/run.mjs skills touch
+
+Cần Google Chrome (đổi đường dẫn bằng biến `CHROME`). `skills` thử từng kỹ năng, `touch` thử đa điểm và xoay máy, `ui` soát bố cục 9 cỡ màn hình, `flow` chơi từ nhiệm vụ đầu tới Trúc Cơ, `perf` đếm lệnh vẽ và tam giác. Các bộ này chạy bằng kết xuất phần mềm nên **không đo được FPS thật**; bật "Hiện FPS" trong Cài đặt để đo trên máy của bạn.
+
+## Đưa lên mạng
+
+`.github/workflows/deploy.yml` tự build và đẩy lên GitHub Pages mỗi khi có commit vào `main`. Bật một lần tại Settings → Pages → Source: **GitHub Actions**.

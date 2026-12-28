@@ -3,7 +3,7 @@ import { U } from '../render/env';
 import { fbm } from '../core/math';
 export interface SkyLook { top: number; mid: number; hor: number; cloud: number; cloudAmt: number; stars: number; sun: number }
 export const SKY_DAY: SkyLook = { top: 0x2f6fa8, mid: 0x7fb4cf, hor: 0xe9dcc0, cloud: 0xfff6ea, cloudAmt: 0.55, stars: 0, sun: 1 };
-export const SKY_REALM: SkyLook = { top: 0x0a0713, mid: 0x3a1020, hor: 0xa8362a, cloud: 0x5a1826, cloudAmt: 0.8, stars: 1, sun: 0.35 };
+export const SKY_REALM: SkyLook = { top: 0x070814, mid: 0x1c1430, hor: 0x6e2430, cloud: 0x40203c, cloudAmt: 0.78, stars: 1, sun: 0.35 };
 export class Sky {
   group = new THREE.Group(); dome: THREE.Mesh; mat: THREE.ShaderMaterial; far: THREE.Mesh; birds: THREE.InstancedMesh; private bt = 0;
   constructor() {
