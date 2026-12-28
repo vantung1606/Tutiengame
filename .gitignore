@@ -1,0 +1,9 @@
+node_modules/
+dist/
+public/_src/
+*.log
+.DS_Store
+.env*
+dbg*.html
+tests/out/
+__pycache__/
