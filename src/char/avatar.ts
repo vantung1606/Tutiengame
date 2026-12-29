@@ -3,7 +3,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { BONES, NB, UPPER, HAND, REST, clips, type Clip, type Fingers } from './clips';
 import { toon, outlineMaterial, type ToonMaterial } from '../render/toon';
-import { swordGeometry, swordMaterial } from './sword';
+import { HAIRC, IRIS, SKINS, hairGeo, hasPaint, loadHair, noPaint, paintTex, shapeGeo, type Face } from './face';
+import { SWORDS, swordGeometry, swordMaterial } from './sword';
 
 const loader = new GLTFLoader(), tl = new THREE.TextureLoader();
 const texCache = new Map<string, Promise<THREE.Texture>>();
@@ -28,7 +29,7 @@ function loadModel(n: string): Promise<Model> {
   }
   return p;
 }
-export interface Look { model: 'hero' | 'lady' | 'elder' | 'guard' | 'boss'; cloth: string; hair: number; tip?: number; iris?: number; sword?: string; scale?: number; outline?: boolean; shadow?: boolean; skin?: number }
+export interface Look { model: 'hero' | 'lady' | 'elder' | 'guard' | 'boss'; cloth: string; hair: number; tip?: number; iris?: number; sword?: string; scale?: number; outline?: boolean; shadow?: boolean; skin?: number; face?: Face; /** giữ màu tóc, mắt, da khai báo sẵn (NPC) */ keep?: boolean }
 
 const Q = () => new THREE.Quaternion(), V = () => new THREE.Vector3();
 const _q = Q(), _q2 = Q(), _v = V(), _v2 = V();
@@ -70,7 +71,9 @@ export class Avatar {
       const s = o as THREE.SkinnedMesh;
       if (s.isSkinnedMesh) { const k = (s.material as THREE.Material).name; s.userData.k = k; s.material = M[k]; s.castShadow = look.shadow !== false && k !== 'eyes'; s.receiveShadow = k !== 'eyes' && k !== 'face'; s.frustumCulled = false; if (k === 'eyes') s.renderOrder = 2; const g = s.geometry; const ng = new THREE.BufferGeometry(); for (const a in g.attributes) ng.setAttribute(a, g.attributes[a]); ng.index = g.index; ng.morphAttributes = g.morphAttributes; ng.morphTargetsRelative = g.morphTargetsRelative; ng.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2); s.geometry = ng; this.meshes.push(s); if (k === 'eyes' || k === 'face') this.faces.push(s); }
     });
-    if (look.outline) this.setOutline(true);
+    M.face.fx.uPaint.value = noPaint(); const sk = this.meshes[0].skeleton, hi = sk.bones.findIndex((b) => b.name === 'head'); this.headP.setFromMatrixPosition(_m4.copy(sk.boneInverses[hi]).invert()); M.face.fx.uHead.value.copy(this.headP);
+    for (const s of this.meshes) if (s.userData.k !== 'skin') { const g = new THREE.BufferGeometry(); for (const a in s.geometry.attributes) g.setAttribute(a, s.geometry.attributes[a]); g.morphAttributes = s.geometry.morphAttributes; s.userData.src = g; }
+    if (look.outline) this.setOutline(true); if (look.face) await this.setFace(look.face);
     this.bl = BONES.map((b) => this.bone[b]); this.hipRestY = this.bone.hips.position.y; this.legL = this.hipRestY / 1.008;
     const hipP = this.bone.hips.position;
     const chain = (pre: string, n: number, kind: Chain['kind'], cz: number) => { const bs: THREE.Bone[] = []; for (let k = 0; this.bone[pre + k]; k++) bs.push(this.bone[pre + k]); if (!bs.length) return; const p = bs[0].position, d = new THREE.Vector2(p.x, p.z + (kind === 'hair' ? 0.05 : cz)); if (kind === 'ribbon') d.set(p.x * 3, 1); d.normalize(); this.chains.push(new Chain(bs, d, kind, Math.min(n, bs.length))); };
@@ -88,19 +91,37 @@ export class Avatar {
     const rest: Record<string, THREE.Vector3> = {}; for (const b of BONES) { const m = b.startsWith('r_') ? 'l_' + b.slice(2) : b; const r = REST[m] ?? [0.05, 0.044, 0.104]; rest[b] = new THREE.Vector3(b.startsWith('r_') ? -r[0] : r[0], r[1], r[2]).multiplyScalar(k); }
     const bones = BONES.map((b) => { const o = new THREE.Bone(); o.name = b; a.bone[b] = o; return o; }); BONES.forEach((b, i) => { const p = PAR[b]; bones[i].position.copy(rest[b]); if (p) { bones[i].position.sub(rest[p]); a.bone[p].add(bones[i]); } }); a.body = new THREE.Group(); a.body.add(bones[0]); a.root.add(a.body); a.body.updateMatrixWorld(true); const g = make((n) => BONES.indexOf(n as (typeof BONES)[number]), rest); const m = new THREE.SkinnedMesh(g, mat); m.bind(new THREE.Skeleton(bones)); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; a.body.add(m); a.bl = bones; a.hipRestY = rest.hips.y; a.legL = k; a.curLod = 2; a.simLevel = 0; for (let i = 0; i < NB; i++) a.pose[i * 4 + 3] = 1; a.play(a.idleClip, { fade: 0 }); a.ready = true; return a;
   }
+  private headP = V(); private hairNow = ''; private hairSeq = 0;
+  /** đổi dung mạo ngay trên nhân vật đang đứng; thân hình (nam, nữ) thì phải dựng lại */
+  async setFace(f: Face) {
+    this.look.face = f; const M = Object.fromEntries(this.mats.map((m) => [m.name.slice(5), m])), md = this.look.model; const K = this.look.keep ? this.look : null, sc = K ? K.skin ?? 0xffffff : SKINS[f.skin] ?? 0xffffff, hc = K ? K.hair : HAIRC[f.hairC]; M.skin.color.set(sc); M.face.color.set(sc); M.hair.color.set(hc); M.hair.setTip(K ? K.tip ?? hc : HAIRC[f.tip >= 0 ? f.tip : f.hairC]); { const c = _c3.set(hc).multiplyScalar(0.42); M.eyes.fx.uBrow.value.set(c.r + 0.01, c.g + 0.008, c.b + 0.008); } M.eyes.fx.uIris.value.set(K ? K.iris ?? 0x6a5a48 : IRIS[f.iris]).multiplyScalar(2.2); for (const s of this.faces) shapeGeo(s.geometry, s.userData.src, f.v, md, this.headP, s.userData.k === 'eyes');
+    this.setPaint(f, K ? 256 : 512); if (K) void this.setHair(f.hair).catch(() => { /* thiếu tệp thì giữ tóc cũ */ }); else await this.setHair(f.hair).catch(() => { /* như trên */ });
+  }
+  setPaint(f: Face, size = 512) { const u = this.mats.find((m) => m.name === 'toon-face')!.fx.uPaint; if (u.value !== noPaint()) u.value?.dispose(); u.value = hasPaint(f) ? paintTex(f, this.look.model, size) : noPaint(); }
+  async setHair(id: string) {
+    const md = this.look.model, nat = (md === 'lady' ? 'shino' : 'bui') === id, m = this.meshes.find((s) => s.userData.k === 'hair')!, q = ++this.hairSeq; if (this.hairNow === id || (nat && !this.hairNow)) return; const set = (g: THREE.BufferGeometry, l: THREE.BufferAttribute[]) => { if (m.geometry.userData.own) m.geometry.dispose(); this.lod = { ...this.lod, hair: l }; g.index = l[this.curLod]; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2); m.geometry = g; for (const o of this.outlines) if (o.userData.k === 'hair') o.geometry = g; };
+    this.natLod ??= this.lod.hair; if (nat) { const g = new THREE.BufferGeometry(), s = m.userData.src as THREE.BufferGeometry; for (const a in s.attributes) g.setAttribute(a, s.attributes[a]); set(g, this.natLod); this.crown(true); } else { const d = await loadHair(BASE, id); if (q !== this.hairSeq) return; const { g, lod } = hairGeo(d, (n) => m.skeleton.bones.findIndex((b) => b.name === n), this.headP, md === 'lady' ? { s: id === 'bui' || id === 'duoi' || id === 'xoa' || id === 'ngan' ? 0.985 : 1, ...FIT_F[id] ?? FIT_F._ } : { s: 1, ...FIT_M[id] ?? FIT_M._ }); g.userData.own = true; set(g, lod); this.crown(false); } this.hairNow = id;
+  }
+  private natLod: THREE.BufferAttribute[] | null = null; private clothLod: THREE.BufferAttribute[] | null = null;
+  /** mão cài búi tóc dính liền y phục: kiểu tóc khác thì giấu đi */
+  crownOff(off: boolean) { if (this.noCrown === off) return; this.noCrown = off; if (this.look.model !== 'lady') this.crown((this.hairNow || 'bui') === 'bui'); } private noCrown = false;
+  private crown(on: boolean) { if (this.noCrown) on = false; const m = this.meshes.find((s) => s.userData.k === 'cloth')!; this.clothLod ??= this.lod.cloth; const P = m.geometry.attributes.position, y = this.headP.y + 0.14; this.lod = { ...this.lod, cloth: on ? this.clothLod : this.clothLod.map((ix) => { const o: number[] = []; for (let i = 0; i < ix.count; i += 3) if (P.getY(ix.getX(i)) < y) o.push(ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)); return new THREE.BufferAttribute(new Uint16Array(o), 1); }) }; m.geometry.index = this.lod.cloth[this.curLod]; }
   setOutline(on: boolean) {
-    if (on && !this.outlines.length) for (const s of this.meshes) { if (s.userData.k === 'eyes') continue; const c = new THREE.SkinnedMesh(s.geometry, outlineMaterial()); c.bind(s.skeleton, s.bindMatrix); c.frustumCulled = false; if (s.morphTargetInfluences) c.morphTargetInfluences = s.morphTargetInfluences; s.parent!.add(c); this.outlines.push(c); }
+    if (on && !this.outlines.length) for (const s of this.meshes) { if (s.userData.k === 'eyes') continue; const c = new THREE.SkinnedMesh(s.geometry, outlineMaterial()); c.bind(s.skeleton, s.bindMatrix); c.frustumCulled = false; c.userData.k = s.userData.k; if (s.morphTargetInfluences) c.morphTargetInfluences = s.morphTargetInfluences; s.parent!.add(c); this.outlines.push(c); }
     for (const o of this.outlines) o.visible = on;
   }
   async setCloth(c: string) { const t = await loadTex(`models/cloth_${c}.webp`); const m = this.mats.find((x) => x.name === 'toon-cloth')!; m.map = t; m.needsUpdate = true; }
   setSword(id: string) {
     this.swordId = id; if (!this.sword) { this.sword = new THREE.Mesh(swordGeometry(id), swordMaterial(id)); this.sword.castShadow = true; this.scabbard = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.012, 0.8, 8), new THREE.MeshLambertMaterial({ color: 0x2a2320 })); this.scabbard.geometry.rotateX(-Math.PI / 2); this.scabbard.geometry.scale(0.55, 1.45, 1); this.scabbard.geometry.translate(0, 0, 0.49); this.scabbard.position.set(0.175, 0.06, 0.10); this.scabbard.rotation.set(-0.62, Math.PI - 0.10, 0); this.bone.hips.add(this.scabbard); }
     else { this.sword.geometry = swordGeometry(id); (this.sword.material as THREE.Material).dispose(); this.sword.material = swordMaterial(id); }
+    this.wide = (SWORDS[id]?.wide ?? 1) > 1.9; if (this.wide) this.scabbard!.scale.setScalar(0.001); else { this.scabbard!.scale.set(1, Math.max(1, Math.min(1.8, SWORDS[id]?.wide ?? 1)), Math.max(1, (SWORDS[id]?.len ?? 0.86) / 0.86)); (this.scabbard!.material as THREE.MeshLambertMaterial).color.set(SWORDS[id]?.gd ? SWORDS[id].grip : 0x2a2320); }
     if (id === 'ma') this.scabbard!.visible = false; this.drawSword(this.swordDrawn);
   }
+  private wide = false;
   drawSword(on: boolean) {
     this.swordDrawn = on; if (!this.sword) return;
     if (on) { this.bone.r_hand.add(this.sword); this.sword.position.set(-0.078, -0.032, 0.012); this.sword.rotation.set(0, 0, 0); }
+    else if (this.wide && this.look.model !== 'boss') { this.bone.upperChest.add(this.sword); this.sword.position.set(-0.17, 0.27, -0.155); this.sword.rotation.set(0, 0, 0); this.sword.quaternion.setFromUnitVectors(_v.set(0, 0, 1), _v2.set(0.5, -0.86, -0.02).normalize()).multiply(_q.setFromAxisAngle(_v.set(0, 0, 1), Math.PI / 2)); }
     else { this.bone.hips.add(this.sword); this.sword.position.copy(this.scabbard!.position); this.sword.rotation.copy(this.scabbard!.rotation); }
     this.fingerPreset[1] = on ? HAND.grip : HAND.relax;
   }
@@ -213,8 +234,9 @@ export class Avatar {
   flash(c: number, v: number) { for (const m of this.mats) { m.fx.uFlashColor.value.set(c); m.fx.uFlash.value = v; } }
   setGlow(c: THREE.Color) { for (const m of this.mats) if (m.name !== 'toon-eyes') m.fx.uGlow.value.copy(c); }
   dissolve(v: number, c = 0xff7a3a) { for (const m of this.mats) { m.fx.uDissolve.value = v; m.fx.uFlashColor.value.set(c); } for (const o of this.outlines) o.visible = v <= 0; }
-  dispose() { this.root.removeFromParent(); for (const m of this.mats) m.dispose(); for (const m of this.meshes) m.skeleton.dispose(); }
+  dispose() { this.root.removeFromParent(); const u = this.mats.find((m) => m.name === 'toon-face')?.fx.uPaint; if (u && u.value !== noPaint()) u.value?.dispose(); for (const m of this.mats) m.dispose(); for (const m of this.meshes) m.skeleton.dispose(); }
 }
+const _m4 = new THREE.Matrix4(), _c3 = new THREE.Color(); type Fit = { y: number; z: number }; const FIT_M: Record<string, Fit> = { _: { y: 0, z: 0 } }, FIT_F: Record<string, Fit> = { _: { y: 0, z: 0 } };
 const FN = ['thumb', 'index', 'middle', 'ring', 'little'], _e = new THREE.Euler(), UP = new THREE.Vector3(0, 1, 0), TH = [V(), V()], SH = [V(), V()], YH = Q(), AX = V(), DX = V(), PG = Q(), TG = Q();
 const smooth = (a: number, b: number, x: number) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 function yawOf(q: THREE.Quaternion, out: THREE.Quaternion) { out.set(0, q.y, 0, q.w); const l = out.length(); return l < 1e-4 ? out.identity() : out.normalize(); }

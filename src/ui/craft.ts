@@ -1,6 +1,7 @@
 import type { UI } from './ui';
 import { G } from '../game/ctx';
-import { ACHS, FLOORS, FORGE_MAX, FORGE_RATE, ITEMS, RARE, RECIPES, forgeCost, forgeK, type Stats } from '../game/data';
+import { ACHS, FLOORS, FORGE_MAX, FORGE_RATE, ITEMS, KINDS, RARE, RECIPES, forgeCost, forgeK, type Kind, type Stats } from '../game/data';
+import { MAKES } from '../game/gear';
 import { REGIONS } from '../world/region';
 import { clear, el, fmt } from './dom';
 import { ic, it } from './icons';
@@ -10,14 +11,15 @@ const need = (l: [string, number][], stone: number) => el('div', { class: 'need'
 const SN: Record<keyof Stats, string> = { hp: 'Sinh lực', mp: 'Linh lực', atk: 'Công kích', def: 'Phòng ngự', spd: 'Tốc độ', crit: 'Bạo kích', qi: 'Tu luyện', regen: 'Hồi máu' };
 /** Luyện Chế: luyện đan canh lửa và cường hóa pháp khí */
 export class Craft {
-  mode: 'dan' | 'khi' = 'dan'; private fire: (() => void) | null = null; private last = '';
+  mode: 'dan' | 'khi' | 'che' = 'dan'; private mk: Kind | '' = ''; private fire: (() => void) | null = null; private last = '';
   constructor(private ui: UI) {}
   get busy() { return !!this.fire; }
   stop() { this.fire?.(); this.fire = null; }
   render(body: HTMLElement, btn: Btn, cell: Cell, again: () => void) {
-    this.stop(); const s = G.st, box = el('div', { class: 'sc' }); box.append(el('div', { class: 'chips' }, ...([['dan', 'Luyện đan'], ['khi', 'Cường hóa pháp khí']] as const).map(([k, n]) => el('button', { class: 'chip' + (this.mode === k ? ' on' : ''), on: { click: () => { this.mode = k; this.last = ''; sfx.play('ui'); again(); } } }, n))));
+    this.stop(); const s = G.st, box = el('div', { class: 'sc' }); box.append(el('div', { class: 'chips' }, ...([['dan', 'Luyện đan'], ['che', 'Chế tạo trang bị'], ['khi', 'Cường hóa pháp khí']] as const).map(([k, n]) => el('button', { class: 'chip' + (this.mode === k ? ' on' : ''), on: { click: () => { this.mode = k; this.last = ''; sfx.play('ui'); again(); } } }, n))));
     if (this.last) box.append(el('p', { class: 'cres' }, this.last));
     if (this.mode === 'dan') { box.append(el('p', { class: 'sub' }, `Đã luyện thành ${s.s.craft} lò. Giữ lửa trong vùng ngọc càng lâu, đan càng nhiều. Tay nghề càng cao, vùng ngọc càng rộng.`)); for (const r of RECIPES) { const d = ITEMS[r.id], f = s.craftFail(r.id); box.append(el('div', { class: 'li' }, cell(r.id, s.count(r.id)), el('div', { class: 'g' }, el('b', { css: { color: RARE[d.rare].c } }, d.name + (r.n > 1 ? ` ×${r.n}` : '')), el('small', {}, d.desc), need(r.need, r.stone)), btn('Luyện', () => { this.fire = () => {}; if (s.craftPay(r.id)) this.furnace(body, r.id, again); else this.fire = null; }, f ? '' : 'pri', f))); } }
+    else if (this.mode === 'che') { box.append(el('p', { class: 'sub' }, 'Đủ nguyên liệu là rèn được. Tay nghề càng cao, món ra lò càng dễ có sẵn cấp cường hóa.'), el('div', { class: 'chips' }, ...(['', 'vukhi', 'trangphuc', 'mu', 'lung', 'ngocboi', 'phapbao'] as (Kind | '')[]).map((k) => el('button', { class: 'chip' + (this.mk === k ? ' on' : ''), on: { click: () => { this.mk = k; sfx.play('ui'); again(); } } }, k ? KINDS[k] : 'Tất cả')))); const L = MAKES.filter((r) => !this.mk || ITEMS[r.id].kind === this.mk).map((r) => ({ r, d: ITEMS[r.id], f: s.makeFail(r.id) })).sort((a, b) => (a.f ? 1 : 0) - (b.f ? 1 : 0) || (s.count(a.r.id) ? 1 : 0) - (s.count(b.r.id) ? 1 : 0) || Math.abs(a.r.realm - s.s.realm) - Math.abs(b.r.realm - s.s.realm)); for (const { r, d, f } of L) { const own = s.count(r.id); box.append(el('div', { class: 'li' }, cell(r.id), el('div', { class: 'g' }, el('b', { css: { color: RARE[d.rare].c } }, d.name), el('small', {}, `${KINDS[d.kind]}. ` + Object.entries(d.st!).map(([k, v]) => `${SN[k as keyof Stats]} ${v > 0 ? '+' : ''}${fmt(v)}`).join(', ')), own ? null : need(r.need, r.stone)), btn(own ? 'Đã có' : 'Rèn', () => { const u = s.make(r.id); if (u === null) return; sfx.play('metal'); setTimeout(() => sfx.play('level'), 160); this.last = `Ra lò: ${d.name}${u ? ` +${u}` : ''}`; again(); }, f ? '' : 'pri', f))); } }
     else { box.append(el('p', { class: 'sub' }, 'Mỗi cấp tăng 10% mọi chỉ số gốc của món đồ. Thất bại chỉ mất nguyên liệu, không tụt cấp.')); const L = Object.keys(s.s.bag).filter((id) => ITEMS[id].st).sort((a, b) => (Object.values(s.s.eq).includes(b) ? 1 : 0) - (Object.values(s.s.eq).includes(a) ? 1 : 0) || ITEMS[b].rare - ITEMS[a].rare); for (const id of L) { const d = ITEMS[id], l = s.s.up[id] ?? 0, mx = l >= FORGE_MAX, c = mx ? null : forgeCost(id, l), f = s.forgeFail(id); const st = Object.entries(d.st!).filter(([k]) => k !== 'spd').slice(0, 2).map(([k, v]) => `${SN[k as keyof Stats]} ${fmt(v * forgeK(l))}${mx ? '' : ' → ' + fmt(v * forgeK(l + 1))}`).join(', '); box.append(el('div', { class: 'li' }, cell(id), el('div', { class: 'g' }, el('b', { css: { color: RARE[d.rare].c } }, d.name + (l ? ` +${l}` : '')), el('small', {}, st + (mx ? '' : `. Tỉ lệ ${Math.round(FORGE_RATE[l] * 100)}%`)), c ? need(c.mats, c.stone) : null), btn(mx ? 'Cực phẩm' : 'Rèn', () => { const ok = s.forgeUp(id); if (ok === null) return; sfx.play('metal'); setTimeout(() => sfx.play(ok ? 'level' : 'uibad'), 160); this.last = ok ? `${d.name} đã lên +${s.s.up[id]}` : `Lửa lệch nhịp, ${d.name} giữ nguyên +${l}`; if (ok) G.player.syncGear(); again(); }, mx || f ? '' : 'pri', f))); } }
     body.append(box);
   }

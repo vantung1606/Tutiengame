@@ -1,3 +1,4 @@
+import { randFace, type Face } from '../char/face';
 import * as THREE from 'three';
 import { Avatar, type Look } from '../char/avatar';
 import { G } from './ctx';
@@ -6,7 +7,7 @@ import { angDiff, dampAng } from '../core/math';
 import { FOLK } from './folk';
 import type { ShopId } from './data';
 import { sfx } from '../core/audio';
-export interface NpcDef { id: string; name: string; title: string; look: Look; at: [number, number, number]; act: 'stand' | 'talk' | 'practice' | 'meditate' | 'patrol' | 'spell' | 'bow'; clip?: string; path?: [number, number][]; shop?: ShopId; craft?: 'dan' | 'khi'; area?: string; lines: string[]; y?: number; drawn?: boolean }
+export interface NpcDef { face?: Partial<Face>; id: string; name: string; title: string; look: Look; at: [number, number, number]; act: 'stand' | 'talk' | 'practice' | 'meditate' | 'patrol' | 'spell' | 'bow'; clip?: string; path?: [number, number][]; shop?: ShopId; craft?: 'dan' | 'khi'; area?: string; lines: string[]; y?: number; drawn?: boolean }
 const PI = Math.PI;
 export const NPCS: NpcDef[] = [
   { id: 'coHan', name: 'Cố Hàn', title: 'Người giữ lửa', area: 'tuyet', look: { model: 'guard', cloth: 'huyen', hair: 0x8a8f98, iris: 0x7a98b0, sword: 'sat', outline: true }, at: [15.6, 81.6, 0.2], act: 'stand', clip: 'Idle_FoldArms_Loop', shop: 'dan', craft: 'dan', lines: ['Đừng để lửa tắt. Lửa tắt là hết đêm.', 'Ngồi thiền thì sang Noãn Tuyền phía đông, ngồi trên tuyết là đông cứng kinh mạch.', 'Sóng băng của nàng quét sát đất. Nhảy lên là qua, đứng lại là chết.'] },
@@ -27,13 +28,16 @@ export const NPCS: NpcDef[] = [
   { id: 'd8', name: 'Hai đệ tử trò chuyện', title: 'Ngoại môn', look: { model: 'lady', cloth: 'ngoaimon', hair: 0x54402f }, at: [11.0, 31.2, PI - 0.9], act: 'talk', lines: ['Hắn bốc phét đấy, đừng nghe.'] },
   ...FOLK,
 ];
+const LADY: Record<string, string> = { danSu: 'vuot', thanhHa: 'duoi', phuongVan: 'vivi', giaoviec: 'shino', haLan: 'shibu', hongCo: 'vuot', bachLinh: 'xoa', tuyetKha: 'shibu', bachChi: 'shino', lanhNgoc: 'vuot', aMan: 'duoi' };
+/** mỗi người một khuôn mặt, suy từ tên nên lần nào gặp cũng y như cũ */
+export function npcFace(d: NpcDef): Face { let s = 7; for (const c of d.id) s = (s * 31 + c.charCodeAt(0)) >>> 0; const r = () => ((s = (s * 48271 + 11) % 2147483647) / 2147483647); for (let i = 0; i < 4; i++) r(); const mix = (s >>> 7) % 997, m = d.look.model, f = randFace(r, m === 'boss' ? 'guard' : m, 0.62); f.hair = m === 'elder' ? 'bui' : m === 'lady' ? (LADY[d.id] ?? ['shino', 'vivi', 'vuot', 'shibu', 'duoi'][mix % 5]) : ['bui', 'duoi', 'vuot', 'bui', 'xoa'][mix % 5]; if (!/^(lanh|bachL|phuong|thanhH|haLan|hong)/i.test(d.id)) f.mark = 0; if (m !== 'lady') f.scar = r() < 0.18 ? 1 + Math.floor(r() * 3) : 0; return { ...f, ...d.face }; }
 export class Npc {
   pos = new THREE.Vector3(); yaw: number; av: Avatar | null = null; private wp = 0; private wait = 0; private t = Math.random() * 5; private acc = 0; busy = false; cap = false; private base: number; private loading = false;
   constructor(public d: NpcDef) { this.pos.set(d.at[0], 0, d.at[1]); this.yaw = this.base = d.at[2]; }
   private placed = false;
   ground() { if (this.d.area && this.d.area !== G.area) return; this.pos.y = G.solids.floor(this.pos.x, this.pos.z, G.solids.ground(this.pos.x, this.pos.z) + 1.4, 0.2); }
   /** chỉ nạp mô hình khi người chơi tới gần */
-  private async load() { this.loading = true; const a = await Avatar.create({ ...this.d.look, outline: false }); const d = this.d; a.idleClip = d.act === 'practice' ? 'Practice_Loop' : d.act === 'meditate' ? 'meditate' : d.act === 'talk' ? 'Idle_Talking_Loop' : d.clip ?? 'Idle_Loop'; if (d.look.sword && d.drawn) a.drawSword(true); a.play(a.idleClip, { fade: 0, from: Math.random() * 1.5 }); if (d.act === 'meditate') a.eyesClosed = 1; this.av = a; G.scene.add(a.root); }
+  private async load() { this.loading = true; const a = await Avatar.create({ ...this.d.look, outline: false, keep: true, face: npcFace(this.d) }); const d = this.d; a.idleClip = d.act === 'practice' ? 'Practice_Loop' : d.act === 'meditate' ? 'meditate' : d.act === 'talk' ? 'Idle_Talking_Loop' : d.clip ?? 'Idle_Loop'; if (d.look.sword && d.drawn) a.drawSword(true); a.play(a.idleClip, { fade: 0, from: Math.random() * 1.5 }); if (d.act === 'meditate') a.eyesClosed = 1; this.av = a; G.scene.add(a.root); }
   update(dt: number, cam: THREE.Vector3) {
     const d = Math.hypot(this.pos.x - cam.x, this.pos.z - cam.z), a = this.av; const here = (this.d.area ?? 'main') === G.area && !G.realm; if (!here) { if (a) a.root.visible = false; return; } if (this.d.area && !this.placed) { this.placed = true; this.ground(); } if (!a) { if (d < 62 && !this.loading && !this.cap) void this.load(); return; } const vis = d < 78 && !G.realm && !this.cap; a.root.visible = vis; if (!vis) return; this.t += dt; let v = 0;
     if (this.d.act === 'patrol' && !this.busy) { if (this.wait > 0) this.wait -= dt; else { const g = this.d.path![this.wp], dx = g[0] - this.pos.x, dz = g[1] - this.pos.z, L = Math.hypot(dx, dz); if (L < 0.4) { this.wp = (this.wp + 1) % this.d.path!.length; this.wait = 1 + Math.random() * 3; } else { v = 1.5; this.yaw = dampAng(this.yaw, Math.atan2(dx, dz), 5, dt); const near = Math.hypot(G.player.pos.x - this.pos.x, G.player.pos.z - this.pos.z) < 1; if (near) v = 0; this.pos.x += Math.sin(this.yaw) * v * dt; this.pos.z += Math.cos(this.yaw) * v * dt; this.ground(); } } if (v > 0) { a.loco.speed = v; a.locomotion(0.25); } else if (a.playing === 'loco') a.play('Idle_Loop', { fade: 0.3 }); a.vel.set(Math.sin(this.yaw) * v, 0, Math.cos(this.yaw) * v); }

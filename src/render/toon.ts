@@ -18,7 +18,8 @@ export interface ToonOpts {
 }
 
 export interface ToonMaterial extends THREE.MeshLambertMaterial {
-  fx: { uFlash: { value: number }; uFlashColor: { value: THREE.Color }; uDissolve: { value: number }; uGlow: { value: THREE.Color }; uGhost: { value: number }; uIris: { value: THREE.Color } };
+  setTip(c: THREE.ColorRepresentation): void;
+  fx: { uFlash: { value: number }; uFlashColor: { value: THREE.Color }; uDissolve: { value: number }; uGlow: { value: THREE.Color }; uGhost: { value: number }; uIris: { value: THREE.Color }; uPaint: { value: THREE.Texture | null }; uHead: { value: THREE.Vector3 }; uBrow: { value: THREE.Vector3 } };
 }
 
 const DIRECT = /* glsl */ `
@@ -56,10 +57,11 @@ export function toon(o: ToonOpts): ToonMaterial {
   m.name = 'toon-' + o.kind;
   m.fx = {
     uFlash: { value: 0 }, uFlashColor: { value: new THREE.Color(1, 1, 1) }, uDissolve: { value: 0 },
-    uGlow: { value: new THREE.Color(0, 0, 0) }, uGhost: { value: 0 }, uIris: { value: new THREE.Color(1, 1, 1) },
+    uGlow: { value: new THREE.Color(0, 0, 0) }, uGhost: { value: 0 }, uIris: { value: new THREE.Color(1, 1, 1) }, uPaint: { value: null }, uHead: { value: new THREE.Vector3() }, uBrow: { value: new THREE.Vector3(-1, 0, 0) },
   };
   const tip = { value: new THREE.Color(o.tip ?? o.color ?? 0xffffff) };
   if (o.kind === 'eyes') { m.transparent = true; m.alphaTest = 0.02; m.depthWrite = true; m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -1; }
+  m.setTip = (c) => { tip.value.set(c); };
   const K = o.kind.toUpperCase();
   m.onBeforeCompile = (sh) => {
     link(sh);
@@ -73,8 +75,11 @@ export function toon(o: ToonOpts): ToonMaterial {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         #define K_${K}
-        uniform float uFlash, uDissolve, uGhost, uRimPower; uniform vec3 uFlashColor, uGlow, uRim, uTip, uIris;
+        uniform float uFlash, uDissolve, uGhost, uRimPower; uniform vec3 uFlashColor, uGlow, uRim, uTip, uIris, uBrow;
         varying float vMat; varying vec3 vObj; float gMetal = 0.0;
+        #ifdef K_FACE
+        uniform sampler2D uPaint; uniform vec3 uHead;
+        #endif
         float h31( vec3 p ){ p = fract( p * vec3( 443.897, 441.423, 437.195 ) ); p += dot( p, p.yzx + 19.19 ); return fract( ( p.x + p.y ) * p.z ); }
         float n3( vec3 p ){ vec3 i = floor( p ), f = fract( p ); f = f*f*(3.0-2.0*f);
           return mix( mix( mix(h31(i),h31(i+vec3(1,0,0)),f.x), mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x), f.y ), mix( mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x), mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x), f.y ), f.z ); }`)
@@ -88,11 +93,15 @@ export function toon(o: ToonOpts): ToonMaterial {
             tx.rgb = tx.rgb * 0.75 + 0.32;
             diffuseColor.rgb = mix( diffuseColor.rgb, uTip, smoothstep( 0.45, 1.0, vMapUv.y ) );
           #elif defined(K_EYES)
+            if ( uBrow.x >= 0.0 && vMapUv.x > 0.5 && vMapUv.y > 0.75 && vMapUv.y < 0.875 ) tx.rgb = uBrow;
             tx.rgb *= mix( vec3( 1.0 ), uIris, step( vMapUv.y, 0.75 ) * step( 0.5, vMat ) * step( vMapUv.x, 0.5 ) );
           #else
             tx.a = 1.0;
           #endif
           diffuseColor *= tx;
+          #if defined(K_FACE)
+            { vec3 q = vObj - uHead; vec2 pu = vec2( q.x / 0.18 + 0.5, ( q.y + 0.06 ) / 0.19 ); if ( q.z > 0.02 && pu.x > 0.0 && pu.x < 1.0 && pu.y > 0.0 && pu.y < 1.0 ) { vec4 pt = texture2D( uPaint, pu ); diffuseColor.rgb = mix( diffuseColor.rgb, pt.rgb, pt.a ); } }
+          #endif
         #endif
         if ( uDissolve > 0.0 ) { float dn = n3( vObj * 14.0 ) * 0.7 + n3( vObj * 37.0 ) * 0.3; if ( dn < uDissolve ) discard; }
         if ( uGhost > 0.0 && h31( vec3( floor( gl_FragCoord.xy ), 1.0 ) ) > smoothstep( 0.1, 0.95, vObj.y ) * 0.9 + 1.0 - uGhost ) discard;`)
