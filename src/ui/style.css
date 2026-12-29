@@ -120,3 +120,10 @@ body[data-lay=portrait] .charv { display: block; overflow-y: auto; touch-action:
 body[data-lay=portrait] .two:has(> .det) { grid-template-rows: minmax(148px, 38%) minmax(0, 1fr); } body[data-lay=portrait] .two > .det { position: relative; max-height: none; min-height: 0; box-shadow: none; } body[data-lay=portrait] .two > .det .x { position: relative; z-index: 2; }
 .two .det { overscroll-behavior: contain; } .two .det > .acts:last-child { position: sticky; bottom: calc(-18px - var(--sb)); margin: 12px -14px calc(-18px - var(--sb)); padding: 8px 14px calc(12px + var(--sb)); background: linear-gradient(#141f2200, var(--ink2) 22%); z-index: 1; }
 body[data-lay=portrait] .det .stage.v3 { height: clamp(130px, 21vh, 210px); min-height: 0; } body[data-lay=landscape] .det .stage.v3 { height: 118px; min-height: 0; }
+
+/* game tự cuộn bằng ngón tay (ui/scroll.ts), nên tắt cử chỉ của trình duyệt để hai bên không tranh nhau */
+.sc, .det, .dlg, .sheet, .rail, .chips, .charv, .stage, body[data-lay] .charv, .two .det, body[data-lay] .rail { touch-action: none; } .win button, .sheet button, .dlg button, .win details, .win summary { touch-action: none; } .win textarea { touch-action: pan-y; }
+.sc::after, body[data-lay=portrait] .charv > .sc::after { content: ''; display: block; height: 72px; } .dlg, .sheet { overscroll-behavior: contain; }
+.more { position: absolute; translate: -50% 0; width: 52px; height: 44px; display: grid; place-items: center; background: #0b1113e8; color: var(--gold); box-shadow: inset 0 0 0 1px var(--goldd), 0 4px 14px #000a; z-index: 5; } .more[hidden] { display: none; } .more .ic { transform: rotate(-90deg); } .ver { margin: 0 0 8px; }
+/* trang một cột: vùng cuộn phải cao đúng bằng khung, nếu không phần dưới bị cắt mất */
+.wb > div > .sc { height: 100%; }
