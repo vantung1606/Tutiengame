@@ -19,7 +19,7 @@ Game tu tiên 3D góc nhìn thứ ba, chạy thẳng trên trình duyệt điệ
 | Khóa mục tiêu, tọa thiền | Nút trên HUD | Tab, X |
 | Tương tác | Nút hiện khi lại gần | F |
 | Đan dược | Nút bình | Q, R |
-| Ngự kiếm phi hành (Trúc Cơ) | Nút kiếm bay; nhảy để lên, né để xuống | Z |
+| Bay (Kết Đan đạp kiếm, Nguyên Anh tự bay) | Nút kiếm bay; nhảy để lên, né để xuống | Z |
 | Truyền tống | Menu hoặc trận pháp | T |
 | Menu | Nút menu | G, B, C, K, M, J, V |
 
