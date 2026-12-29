@@ -119,6 +119,6 @@ export class UI {
   get mapImg() { return G.area === 'main' ? this.mbase : this.rbase!; } private rbase: HTMLCanvasElement | null = null; private rid = '';
   /** vẽ lại nền bản đồ khi sang vùng khác */
   areaChanged() { const r = this.g.travel.reg; if (G.area !== 'main' && r && this.rid !== r.d.id) { this.rid = r.d.id; this.rbase = mapBase(r.ground, r.d.map, r.d.id === 'viem' ? { y: 4.3, c: [236, 96, 26] } : { y: 3.02, c: [120, 178, 214] }); } this.track(); this.flyUp(); }
-  flyUp() { this.r.fly.hidden = G.st.s.realm < 3; const n = G.st.s.realm >= 4 ? 'Phi hành' : 'Ngự kiếm phi hành'; this.r.fly.setAttribute('aria-label', n); }
+  flyUp() { this.r.fly.hidden = G.st.s.realm < 2; const n = G.st.s.realm >= 3 ? 'Phi hành' : 'Ngự kiếm phi hành'; this.r.fly.setAttribute('aria-label', n); }
 }
 const _t = new THREE.Vector3(); void RARE;

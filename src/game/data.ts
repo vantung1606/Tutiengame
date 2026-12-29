@@ -6,9 +6,9 @@ const TANG = ['tầng 1', 'tầng 2', 'tầng 3', 'tầng 4', 'tầng 5', 'tần
 export const REALMS: Realm[] = [
   { id: 'pham', name: 'Phàm Nhân', stages: [''], need: 60, grow: 1, qi: 6, color: 0xcfc8b8, gate: { text: '' }, unlock: '', tribulation: 0 },
   { id: 'ngungkhi', name: 'Ngưng Khí', stages: TANG, need: 160, grow: 1.3, qi: 7, color: 0x8fe0d0, gate: { text: 'Dẫn linh khí nhập thể' }, unlock: 'Linh lực, kiếm thuật và pháp thuật sơ cấp', tribulation: 0 },
-  { id: 'trucco', name: 'Trúc Cơ', stages: KY, need: 1000, grow: 1.42, qi: 15, color: 0x6fc4ff, gate: { item: 'trucCoDan', n: 1, text: 'Cần 1 Trúc Cơ Đan để tẩy kinh phạt tủy' }, unlock: 'Kiếm quyết Ngự Kiếm, Hỏa Long, Lôi Đình, Kết Giới', tribulation: 0 },
-  { id: 'ketdan', name: 'Kết Đan', stages: KY, need: 3600, grow: 1.42, qi: 34, color: 0xffd36a, gate: { boss: 1, text: 'Đánh bại Huyết Ma Kiếm Tôn ít nhất 1 lần' }, unlock: 'Đạp kiếm phi hành, Kiếm Trận, Sát Lục Ý Cảnh, Kiếm Ý', tribulation: 3 },
-  { id: 'nguyenanh', name: 'Nguyên Anh', stages: KY, need: 12000, grow: 1.45, qi: 80, color: 0xc79bff, gate: { item: 'nguyenAnhQua', n: 1, boss: 3, text: 'Cần 1 Nguyên Anh Quả và 3 lần trảm Kiếm Tôn' }, unlock: 'Tự thân phi hành không cần kiếm, Không Gian Ý Cảnh', tribulation: 5 },
+  { id: 'trucco', name: 'Trúc Cơ', stages: KY, need: 1000, grow: 1.42, qi: 15, color: 0x6fc4ff, gate: { item: 'trucCoDan', n: 1, text: 'Cần 1 Trúc Cơ Đan để tẩy kinh phạt tủy' }, unlock: 'Đạp kiếm phi hành, Kiếm quyết Ngự Kiếm, Hỏa Long, Lôi Đình, Kết Giới', tribulation: 0 },
+  { id: 'ketdan', name: 'Kết Đan', stages: KY, need: 3600, grow: 1.42, qi: 34, color: 0xffd36a, gate: { boss: 1, text: 'Đánh bại Huyết Ma Kiếm Tôn ít nhất 1 lần' }, unlock: 'Độn quang tự bay không cần kiếm, Kiếm Trận, Sát Lục Ý Cảnh, Kiếm Ý', tribulation: 3 },
+  { id: 'nguyenanh', name: 'Nguyên Anh', stages: KY, need: 12000, grow: 1.45, qi: 80, color: 0xc79bff, gate: { item: 'nguyenAnhQua', n: 1, boss: 3, text: 'Cần 1 Nguyên Anh Quả và 3 lần trảm Kiếm Tôn' }, unlock: 'Thuấn di giữa trời, Không Gian Ý Cảnh', tribulation: 5 },
   { id: 'hoathan', name: 'Hóa Thần', stages: KY, need: 42000, grow: 1.5, qi: 190, color: 0xffa0a0, gate: { insight: 100, text: 'Lĩnh ngộ ý cảnh đạt 100: dùng thần thông ý cảnh trong thực chiến' }, unlock: 'Ý cảnh hóa thực, thần thông tăng uy lực', tribulation: 7 },
 ];
 /** số bậc tích lũy, dùng cho công thức chỉ số và cấp quái */
