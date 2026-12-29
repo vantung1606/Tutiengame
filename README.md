@@ -49,3 +49,11 @@ Cần Google Chrome (đổi đường dẫn bằng biến `CHROME`). `skills` th
 ## Đưa lên mạng
 
 `.github/workflows/deploy.yml` tự build và đẩy lên GitHub Pages mỗi khi có commit vào `main`. Bật một lần tại Settings → Pages → Source: **GitHub Actions**.
+
+## Vật phẩm, linh thú, cốt truyện
+
+- `src/items/models.ts`: model 3D của từng món. Ảnh trong túi (`public/items.webp`) được chụp từ chính các model này. Thêm món mới thì thêm model rồi chạy `node tools/items/bake.mjs` (cần `npx vite --port 5199 --host 127.0.0.1`).
+- `src/game/pets.ts`, `src/game/pet.ts`: sáu linh thú, chỉ số, model và chiêu.
+- `src/game/story.ts`: dẫn truyện, sáu chương, vĩ thanh, cẩm nang.
+- `src/game/folk.ts`: NPC của ba vùng.
+- `node tests/items.mjs`: kiểm tra model, linh thú, truyện, nhiệm vụ phụ mới.

@@ -3,8 +3,10 @@ import { Avatar, type Look } from '../char/avatar';
 import { G } from './ctx';
 import { P as LP } from '../world/layout';
 import { angDiff, dampAng } from '../core/math';
+import { FOLK } from './folk';
+import type { ShopId } from './data';
 import { sfx } from '../core/audio';
-export interface NpcDef { id: string; name: string; title: string; look: Look; at: [number, number, number]; act: 'stand' | 'talk' | 'practice' | 'meditate' | 'patrol' | 'spell' | 'bow'; clip?: string; path?: [number, number][]; shop?: 'dan' | 'kiem'; craft?: 'dan' | 'khi'; area?: string; lines: string[]; y?: number; drawn?: boolean }
+export interface NpcDef { id: string; name: string; title: string; look: Look; at: [number, number, number]; act: 'stand' | 'talk' | 'practice' | 'meditate' | 'patrol' | 'spell' | 'bow'; clip?: string; path?: [number, number][]; shop?: ShopId; craft?: 'dan' | 'khi'; area?: string; lines: string[]; y?: number; drawn?: boolean }
 const PI = Math.PI;
 export const NPCS: NpcDef[] = [
   { id: 'coHan', name: 'Cố Hàn', title: 'Người giữ lửa', area: 'tuyet', look: { model: 'guard', cloth: 'huyen', hair: 0x8a8f98, iris: 0x7a98b0, sword: 'sat', outline: true }, at: [15.6, 81.6, 0.2], act: 'stand', clip: 'Idle_FoldArms_Loop', shop: 'dan', craft: 'dan', lines: ['Đừng để lửa tắt. Lửa tắt là hết đêm.', 'Ngồi thiền thì sang Noãn Tuyền phía đông, ngồi trên tuyết là đông cứng kinh mạch.', 'Sóng băng của nàng quét sát đất. Nhảy lên là qua, đứng lại là chết.'] },
@@ -23,20 +25,21 @@ export const NPCS: NpcDef[] = [
   { id: 'd6', name: 'Đệ tử tuần tra', title: 'Ngoại môn', look: { model: 'lady', cloth: 'ngoaimon', hair: 0x3a3448 }, at: [-6, 78, 0], act: 'patrol', path: [[-3, 86], [-3, 62], [-8, 56], [-3, 62], [-3, 86], [-4, 100]], lines: ['Từ sơn môn lên quảng trường đúng bốn mươi mốt bậc. Ta đếm rồi.'] },
   { id: 'd7', name: 'Hai đệ tử trò chuyện', title: 'Ngoại môn', look: { model: 'hero', cloth: 'ngoaimon', hair: 0x2c2430 }, at: [12.4, 30, -0.9], act: 'talk', lines: ['Nghe nói Huyết Ma Kiếm Tôn từng ngủ chung phòng với tổ sư đấy.'] },
   { id: 'd8', name: 'Hai đệ tử trò chuyện', title: 'Ngoại môn', look: { model: 'lady', cloth: 'ngoaimon', hair: 0x54402f }, at: [11.0, 31.2, PI - 0.9], act: 'talk', lines: ['Hắn bốc phét đấy, đừng nghe.'] },
+  ...FOLK,
 ];
 export class Npc {
-  pos = new THREE.Vector3(); yaw: number; av: Avatar | null = null; private wp = 0; private wait = 0; private t = Math.random() * 5; private acc = 0; busy = false; private base: number; private loading = false;
+  pos = new THREE.Vector3(); yaw: number; av: Avatar | null = null; private wp = 0; private wait = 0; private t = Math.random() * 5; private acc = 0; busy = false; cap = false; private base: number; private loading = false;
   constructor(public d: NpcDef) { this.pos.set(d.at[0], 0, d.at[1]); this.yaw = this.base = d.at[2]; }
   private placed = false;
   ground() { if (this.d.area && this.d.area !== G.area) return; this.pos.y = G.solids.floor(this.pos.x, this.pos.z, G.solids.ground(this.pos.x, this.pos.z) + 1.4, 0.2); }
   /** chỉ nạp mô hình khi người chơi tới gần */
   private async load() { this.loading = true; const a = await Avatar.create({ ...this.d.look, outline: false }); const d = this.d; a.idleClip = d.act === 'practice' ? 'Practice_Loop' : d.act === 'meditate' ? 'meditate' : d.act === 'talk' ? 'Idle_Talking_Loop' : d.clip ?? 'Idle_Loop'; if (d.look.sword && d.drawn) a.drawSword(true); a.play(a.idleClip, { fade: 0, from: Math.random() * 1.5 }); if (d.act === 'meditate') a.eyesClosed = 1; this.av = a; G.scene.add(a.root); }
   update(dt: number, cam: THREE.Vector3) {
-    const d = Math.hypot(this.pos.x - cam.x, this.pos.z - cam.z), a = this.av; const here = (this.d.area ?? 'main') === G.area && !G.realm; if (!here) { if (a) a.root.visible = false; return; } if (this.d.area && !this.placed) { this.placed = true; this.ground(); } if (!a) { if (d < 62 && !this.loading) void this.load(); return; } const vis = d < 78 && !G.realm; a.root.visible = vis; if (!vis) return; this.t += dt; let v = 0;
+    const d = Math.hypot(this.pos.x - cam.x, this.pos.z - cam.z), a = this.av; const here = (this.d.area ?? 'main') === G.area && !G.realm; if (!here) { if (a) a.root.visible = false; return; } if (this.d.area && !this.placed) { this.placed = true; this.ground(); } if (!a) { if (d < 62 && !this.loading && !this.cap) void this.load(); return; } const vis = d < 78 && !G.realm && !this.cap; a.root.visible = vis; if (!vis) return; this.t += dt; let v = 0;
     if (this.d.act === 'patrol' && !this.busy) { if (this.wait > 0) this.wait -= dt; else { const g = this.d.path![this.wp], dx = g[0] - this.pos.x, dz = g[1] - this.pos.z, L = Math.hypot(dx, dz); if (L < 0.4) { this.wp = (this.wp + 1) % this.d.path!.length; this.wait = 1 + Math.random() * 3; } else { v = 1.5; this.yaw = dampAng(this.yaw, Math.atan2(dx, dz), 5, dt); const near = Math.hypot(G.player.pos.x - this.pos.x, G.player.pos.z - this.pos.z) < 1; if (near) v = 0; this.pos.x += Math.sin(this.yaw) * v * dt; this.pos.z += Math.cos(this.yaw) * v * dt; this.ground(); } } if (v > 0) { a.loco.speed = v; a.locomotion(0.25); } else if (a.playing === 'loco') a.play('Idle_Loop', { fade: 0.3 }); a.vel.set(Math.sin(this.yaw) * v, 0, Math.cos(this.yaw) * v); }
     if (this.d.act === 'spell' && !this.busy && this.t > 5.5 && d < 40) { this.t = 0; a.play('hoaCau', { fade: 0.2 }); G.tasks.after(0.55, () => { if (!a.root.visible) return; const p = a.at('r_hand'), o = G.vfx.orb([2.4, 0.9, 0.2], [3, 2, 0.8], 1.2), f = new THREE.Vector3(Math.sin(this.yaw), 0.02, Math.cos(this.yaw)); if (d < 30) sfx.play('fire', { v: 0.25 }); G.tasks.during(0.75, (u) => { o.m.position.copy(p).addScaledVector(f, u * 11); o.m.scale.setScalar(0.2); G.vfx.emit({ p: o.m.position, life: 0.3, s0: 0.4, s1: 0.05, c: [2.4, 0.8, 0.2], a: 0.6, cell: 5 }); }, () => { G.vfx.explode(o.m.position.clone(), 0.9, [2.4, 0.9, 0.2], [3, 2, 0.8]); if (d < 30) sfx.play('boom', { v: 0.18 }); o.stop(); }); }); G.tasks.after(1.1, () => a.play('Idle_Loop', { fade: 0.4 })); }
     const pd = Math.hypot(G.player.pos.x - this.pos.x, G.player.pos.z - this.pos.z); if (this.d.act !== 'meditate' && this.d.act !== 'practice' && pd < 5) { const y = Math.atan2(G.player.pos.x - this.pos.x, G.player.pos.z - this.pos.z); if (this.busy) this.yaw = dampAng(this.yaw, y, 6, dt); const q = angDiff(this.yaw, y); a.lookYaw = Math.abs(q) < 1.6 ? q : 0; } else { a.lookYaw = 0; if (this.d.act !== 'patrol' && !this.busy) this.yaw = dampAng(this.yaw, this.base, 3, dt); }
-    a.setLod(d < 7 * G.lodK ? 0 : d < 20 * G.lodK ? 1 : 2); a.simLevel = d < 14 ? 2 : d < 26 ? 1 : 0; const sh = d < 22 * G.lodK; for (const m of a.meshes) m.castShadow = sh && m.userData.k !== 'eyes'; this.acc += dt; const st = d < 16 ? 0 : d < 36 ? 1 / 24 : 1 / 10; if (this.acc >= st) { a.root.position.copy(this.pos); a.root.rotation.y = this.yaw; a.update(Math.min(0.1, this.acc)); this.acc = 0; }
+    a.setLod(d < 6.5 * G.lodK ? 0 : d < 14 * G.lodK ? 1 : 2); a.simLevel = d < 14 ? 2 : d < 26 ? 1 : 0; const sh = d < 15 * G.lodK; for (const m of a.meshes) m.castShadow = sh && m.userData.k !== 'eyes'; this.acc += dt; const st = d < 16 ? 0 : d < 36 ? 1 / 24 : 1 / 10; if (this.acc >= st) { a.root.position.copy(this.pos); a.root.rotation.y = this.yaw; a.update(Math.min(0.1, this.acc)); this.acc = 0; }
   }
 }
 void LP;
