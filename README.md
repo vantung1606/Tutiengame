@@ -19,6 +19,8 @@ Game tu tiên 3D góc nhìn thứ ba, chạy thẳng trên trình duyệt điệ
 | Khóa mục tiêu, tọa thiền | Nút trên HUD | Tab, X |
 | Tương tác | Nút hiện khi lại gần | F |
 | Đan dược | Nút bình | Q, R |
+| Ngự kiếm phi hành (Trúc Cơ) | Nút kiếm bay; nhảy để lên, né để xuống | Z |
+| Truyền tống | Menu hoặc trận pháp | T |
 | Menu | Nút menu | G, B, C, K, M, J, V |
 
 Tay cầm chuẩn cũng dùng được.
@@ -27,20 +29,22 @@ Tay cầm chuẩn cũng dùng được.
 
 - `src/render`: shader nhân vật, sương mù, ánh sáng, hậu kỳ
 - `src/char`: nhân vật, hoạt ảnh, vải và tóc, kiếm
-- `src/world`: địa hình, kiến trúc, cây cỏ, nước, trời, bí cảnh
-- `src/combat`: thực thể, hiệu ứng, từng kỹ năng
+- `src/world`: địa hình, kiến trúc, cây cỏ, nước, trời, bí cảnh; `region.ts` mô tả các vùng ngoài tông môn, `tower.ts` là Cửu Trùng Tháp
+- `src/combat`: thực thể, hiệu ứng, từng kỹ năng, đòn nguyên tố của quái (`elements.ts`)
 - `src/game`: dữ liệu cân bằng (`data.ts`), lưu trữ, người chơi, quái, NPC, vòng lặp
 - `src/ui`: HUD và cửa sổ
 - `tools`: script dựng nhân vật và texture từ nguồn gốc
 
-Thêm cảnh giới, kỹ năng, vật phẩm, nhiệm vụ: bắt đầu từ `src/game/data.ts`. Nguyên tắc giao diện: [DESIGN.md](DESIGN.md). Nguồn tài nguyên: [CREDITS.md](CREDITS.md).
+Thêm cảnh giới, kỹ năng, vật phẩm, nhiệm vụ: bắt đầu từ `src/game/data.ts`. Thêm vùng đất: thêm một mục vào `REGIONS` trong `src/world/region.ts` (địa hình, bầu trời, quái, điểm thu thập, công trình). Vùng chỉ được dựng khi người chơi bước tới và được giải phóng khi sang vùng khác.
+
+Nguyên tắc giao diện: [DESIGN.md](DESIGN.md). Nguồn tài nguyên: [CREDITS.md](CREDITS.md).
 
 ## Kiểm tra
 
     npx vite --port 5199 --host 127.0.0.1
     npm test                 # hoặc: node tests/run.mjs skills touch
 
-Cần Google Chrome (đổi đường dẫn bằng biến `CHROME`). `skills` thử từng kỹ năng, `touch` thử đa điểm và xoay máy, `ui` soát bố cục 9 cỡ màn hình, `flow` chơi từ nhiệm vụ đầu tới Trúc Cơ, `perf` đếm lệnh vẽ và tam giác. Các bộ này chạy bằng kết xuất phần mềm nên **không đo được FPS thật**; bật "Hiện FPS" trong Cài đặt để đo trên máy của bạn.
+Cần Google Chrome (đổi đường dẫn bằng biến `CHROME`). `skills` thử từng kỹ năng, `touch` thử đa điểm và xoay máy, `ui` soát bố cục 9 cỡ màn hình, `flow` chơi từ nhiệm vụ đầu tới Trúc Cơ, `world` chơi hết chương hai (hai vùng đất, hai trùm, mười tầng tháp, luyện chế, sao lưu), `perf` đếm lệnh vẽ và tam giác. Các bộ này chạy bằng kết xuất phần mềm nên **không đo được FPS thật**; bật "Hiện FPS" trong Cài đặt để đo trên máy của bạn.
 
 ## Đưa lên mạng
 

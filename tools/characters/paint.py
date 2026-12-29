@@ -73,6 +73,8 @@ def paint(name,p,out,size=S):
 PAL=dict(
  vai=dict(main='#6d7380',hem='#4b5160',trim='#2c303b',trim2='#222222',inner='#b9b4a8',inner2='#8d897f',gold='#a59a80',gold2='#6d6450',pants='#3a3d47',ribbon='#4b5160',jade='#8fae9f',boot='#33302e'),
  thanh=dict(main='#eef1f0',hem='#7fa9bd',trim='#1f4358',trim2='#16303f',inner='#dfe8ea',inner2='#a9c6d2',gold='#e3bd68',gold2='#94692a',pants='#e2e6e6',ribbon='#2c6a80',jade='#56c79a',boot='#2a3038'),
+ han=dict(main='#e4eefb',hem='#5b82c4',trim='#1d3566',trim2='#122347',inner='#f7faff',inner2='#b9cdf0',gold='#dfe8f4',gold2='#7f96bd',pants='#dfe8f6',ribbon='#8fb4ee',jade='#a6e6ff',boot='#22345a',under='#ffffff'),
+ viem=dict(main='#7c1d17',hem='#2a0b0a',trim='#1a0808',trim2='#0a0303',inner='#e8a14a',inner2='#a5521c',gold='#f0b24c',gold2='#8a4a14',pants='#2b1412',ribbon='#f0b24c',jade='#ff8a3c',boot='#170a09',under='#f0e2cf'),
  huyen=dict(main='#262a35',hem='#11131a',trim='#0d0f15',trim2='#000000',inner='#7d2a2a',inner2='#4c1418',gold='#d9ae58',gold2='#7d5520',pants='#1d2028',ribbon='#a8322f',jade='#4fd0b0',boot='#15161c',under='#e8e2d8'),
  ngoc=dict(main='#dff0e6',hem='#3f9078',trim='#14493d',trim2='#0d332b',inner='#f3f5ec',inner2='#b5d9c5',gold='#e9ca7c',gold2='#8f7030',pants='#e6eee8',ribbon='#e9ca7c',jade='#7be0c0',boot='#1d3530'),
  ngoaimon=dict(main='#8fb0b8',hem='#54808e',trim='#e9ecea',trim2='#cccccc',inner='#eef0ee',inner2='#c4d2d4',gold='#5b7f8c',gold2='#3a5662',pants='#dfe3e2',ribbon='#e9ecea',jade='#8fd0b8',boot='#363b42'),
@@ -83,4 +85,4 @@ PAL=dict(
  ma=dict(main='#1b1518',hem='#4a0d12',trim='#5b0f16',trim2='#33070b',inner='#3a0a0e',inner2='#160406',gold='#b0473a',gold2='#4d120f',pants='#141113',ribbon='#8c1218',jade='#ff4a3a',boot='#0e0c0d',under='#3a3234'))
 if __name__=='__main__':
     out=sys.argv[1];only=sys.argv[2:] or PAL
-    for k in only:paint(k,PAL[k],out,2048 if k in('vai','thanh','huyen','ngoc','ma') else 1024);print(k)
+    for k in only:paint(k,PAL[k],out,2048 if k in('vai','thanh','huyen','ngoc','ma','han','viem') else 1024);print(k)

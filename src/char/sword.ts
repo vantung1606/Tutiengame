@@ -8,6 +8,8 @@ export const SWORDS: Record<string, SwordLook> = {
   thanhphong: { blade: 0xdff4ff, guard: 0xd9b25a, grip: 0x1f4a58, glow: 0x123a4c, len: 0.94, wide: 1 },
   hanbang: { blade: 0xbfefff, guard: 0xcfe6f2, grip: 0x24406a, glow: 0x2a7fb0, len: 0.98, wide: 1.05 },
   huyetsat: { blade: 0xd8b6b6, guard: 0x7a1c1c, grip: 0x1a0c0e, glow: 0xa01818, len: 1.02, wide: 1.2 },
+  hannguyet: { blade: 0xe6f6ff, guard: 0xb9d4f0, grip: 0x1d3566, glow: 0x4fb4ff, len: 1.04, wide: 1.1 },
+  xichviem: { blade: 0xffc890, guard: 0xf0b24c, grip: 0x3a0f0a, glow: 0xff5a14, len: 1.08, wide: 1.35 },
   ma: { blade: 0x5a4a50, guard: 0x8c2018, grip: 0x120a0c, glow: 0xff2a18, len: 1.5, wide: 2.3 },
 };
 const geoCache = new Map<string, THREE.BufferGeometry>();

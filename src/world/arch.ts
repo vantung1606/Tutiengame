@@ -72,7 +72,7 @@ export function buildGate(b: Builder) { // tam quan 3 gian
   b.box('arch', 0, 7.25, 0, 4.4, 1.5, 0.3, AT.dred); b.quad('arch', 0, 7.25, 0.17, 4.1, 1.35, AT.sign); b.quad('arch', 0, 7.25, -0.17, 4.1, 1.35, AT.sign, Math.PI);
   b.brackets(8.45, 4.0, 0.35, 1.15); b.roof(9.0, 5.7, 2.2, 3.7, 1.7, 0.9); for (const s of [1, -1]) { b.push(s * 6.1, 0, 0); b.brackets(6.3, 2.2, 0.3, 1.1); b.roof(6.85, 3.5, 1.8, 2.0, 1.3, 0.75); b.pop(); }
 }
-export function buildHall(b: Builder) { // Thanh Vân Điện, mái hai tầng
+export function buildHall(b: Builder, sign = true) { // Thanh Vân Điện, mái hai tầng
   b.box('stone', 0, 0.35, 0, 30, 0.7, 19); b.box('stone', 0, 0.95, 0, 27.4, 0.6, 16.4, undefined, 0, 1.08); b.solid(0, 0, 15, 9.5, -1, 0.7, true); b.solid(0, 0, 13.7, 8.2, -1, 1.25, true);
   for (let i = 0; i < 4; i++) { b.box('stone', 0, 0.155 + i * 0.31, 9.5 + 1.4 - i * 0.42, 7, 0.31, 0.9, undefined, 0, 1.05); b.solid(0, 9.5 + 1.4 - i * 0.42, 3.5, 0.45, -1, 0.31 * (i + 1), true); }
   const Y = 1.25, H = 5.4; for (let i = 0; i < 6; i++) { const x = -11.5 + i * 4.6; b.pillar(x, 7.0, Y, H, 0.34); b.pillar(x, -7.0, Y, H, 0.34); if (i === 0 || i === 5) { b.pillar(x, 2.3, Y, H, 0.34); b.pillar(x, -2.3, Y, H, 0.34); } }
@@ -80,7 +80,7 @@ export function buildHall(b: Builder) { // Thanh Vân Điện, mái hai tầng
   for (const z of [7, -7]) b.box('arch', 0, Y + H - 0.2, z, 24.4, 0.7, 0.42, AT.beam); for (const x of [11.5, -11.5]) b.box('arch', x, Y + H - 0.2, 0, 0.42, 0.7, 14, AT.beam);
   b.brackets(Y + H + 0.1, 11.7, 7.2, 1.55); b.roof(Y + H + 0.62, 15.2, 10.4, 10.4, 2.3, 1.3, 5.6);
   b.box('arch', 0, 9.9, 0, 20.4, 1.6, 10.6, AT.window, 0, 0.9); b.box('arch', 0, 10.75, 0, 21, 0.5, 11.2, AT.beam); b.brackets(11.0, 10.4, 5.5, 1.5); b.roof(11.55, 13.2, 8.2, 8.4, 4.2, 1.5);
-  b.box('arch', 0, 9.85, 5.7, 4.8, 1.7, 0.3, AT.dred); b.quad('arch', 0, 9.85, 5.87, 4.5, 1.5, AT.sign);
+  b.box('arch', 0, 9.85, 5.7, 4.8, 1.7, 0.3, AT.dred); if (sign) b.quad('arch', 0, 9.85, 5.87, 4.5, 1.5, AT.sign);
 }
 export function buildPavilion(b: Builder, r = 3.4, H = 3.6, base = 0.5) { b.box('stone', 0, base / 2, 0, r * 2 + 1.6, base, r * 2 + 1.6, undefined, 0, 1.05); b.solid(0, 0, r + 0.8, r + 0.8, -1, base, true); for (const x of [-r, r]) for (const z of [-r, r]) b.pillar(x, z, base, H, 0.2); for (const s of [1, -1]) { b.box('arch', 0, base + H - 0.2, s * r, r * 2 + 0.4, 0.45, 0.26, AT.beam); b.box('arch', s * r, base + H - 0.2, 0, 0.26, 0.45, r * 2 + 0.4, AT.beam); } b.brackets(base + H, r, r, 1.4); b.roof(base + H + 0.5, r + 1.7, r + 1.7, 0.0, 2.6, 1.0); }
 export function buildShop(b: Builder, kind: 'dan' | 'kiem') {
@@ -98,3 +98,8 @@ export function buildRealmGate(b: Builder) {
   for (const s of [1, -1]) { b.box('stone', s * 2.4, 1.3, 0, 1.3, 1.0, 1.5); b.solid(s * 2.7, 0, 0.7, 0.8, 0, 7); }
   for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2, x = Math.cos(a) * 8.6, z = Math.sin(a) * 8.6; b.push(x, 0, z, -a); b.cyl('stone', 0, 0, 0, 0.6, 0.42, 4.6 - (i % 3) * 0.9, 6, undefined, 0.8); b.box('stone', 0, 0.2, 0, 1.5, 0.4, 1.5); b.circle(0, 0, 0.75, 0, 5); b.pop(); }
 }
+
+/** Truyền Tống Trận: bệ tròn thấp, sáu trụ khắc phù */
+export function buildArray(b: Builder) { b.cyl('stone', 0, 0, 0, 3.5, 3.4, 0.14, 36, undefined, 1.1); b.cyl('stone', 0, 0.14, 0, 2.9, 2.8, 0.1, 36, undefined, 0.92); const p = b.world(0, 0); b.cols.push({ t: 'c', x: p.x, z: p.z, r: 3.4, hx: 0, hz: 0, s: 0, c: 1, y0: p.y - 1, y1: p.y + 0.24, walk: true }); for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283 + 0.52, x = Math.cos(a) * 3.15, z = Math.sin(a) * 3.15; b.lathe('stone', x, 0.1, z, [[0.3, 0], [0.3, 0.18], [0.17, 0.28], [0.14, 1.35], [0.26, 1.5], [0.26, 1.62], [0, 1.95]], 6, undefined, 1.05); b.box('lit', x * 0.955, 0.95, z * 0.955, 0.07, 0.5, 0.07, AT.window, -a); b.circle(x, z, 0.24, 0, 1.9); } }
+/** vật liệu kiến trúc phủ tuyết hoặc ám khói, dùng chung texture gốc */
+export function weather(M: Record<Mat, THREE.Material>, k: 'snow' | 'ash'): Record<Mat, THREE.Material> { const out = { ...M }; for (const n of ['stone', 'roof', 'arch'] as Mat[]) { const src = M[n] as THREE.MeshLambertMaterial, m = src.clone(); m.name = n + '-' + k; m.defines = { ...m.defines, ['W_' + k.toUpperCase()]: '' }; const f = src.onBeforeCompile; m.onBeforeCompile = (s, r) => { f.call(src, s, r); s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '{ float up = inverseTransformDirection( normal, viewMatrix ).y; float g = dot( diffuseColor.rgb, vec3( 0.35, 0.5, 0.15 ) );\n#ifdef W_SNOW\n diffuseColor.rgb = mix( diffuseColor.rgb * vec3( 0.84, 0.94, 1.06 ), vec3( 0.82, 0.88, 0.96 ), smoothstep( 0.42, 0.78, up + g * 0.18 ) );\n#else\n diffuseColor.rgb = mix( diffuseColor.rgb, vec3( g ) * vec3( 0.62, 0.50, 0.46 ), 0.62 );\n#endif\n}\n#include <emissivemap_fragment>'); }; out[n] = m; } return out; }

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Ground } from './ground';
 import { Flora, rockGeo } from './flora';
 import { Water } from './water';
-import { AT, Builder, archMaterials, buildGate, buildHall, buildHouse, buildPavilion, buildRealmGate, buildShop, type Col, type Mat } from './arch';
+import { AT, Builder, archMaterials, buildGate, buildHall, buildHouse, buildPavilion, buildRealmGate, buildShop, buildArray, type Col, type Mat } from './arch';
 import { P, ZONES } from './layout';
 import { U, link } from '../render/env';
 import { clamp, rng } from '../core/math';
@@ -10,7 +10,7 @@ import { loadTex } from '../char/avatar';
 
 /** lưới băm va chạm tĩnh + truy vấn mặt đất */
 export class Solids {
-  private grid = new Map<number, Col[]>(); ground: (x: number, z: number) => number = () => 0; bound = 141; ceiling: ((x: number, z: number) => number) | null = null; slopeLimit = true;
+  private grid = new Map<number, Col[]>(); ground: (x: number, z: number) => number = () => 0; bound = 141; round = 0; ceiling: ((x: number, z: number) => number) | null = null; slopeLimit = true;
   add(l: Col[]) { for (const c of l) { const r = c.r + 0.5; for (let i = Math.floor((c.x - r) / 6); i <= Math.floor((c.x + r) / 6); i++) for (let j = Math.floor((c.z - r) / 6); j <= Math.floor((c.z + r) / 6); j++) { const k = i * 4096 + j; const a = this.grid.get(k); a ? a.push(c) : this.grid.set(k, [c]); } } }
   near(x: number, z: number): Col[] { return this.grid.get(Math.floor(x / 6) * 4096 + Math.floor(z / 6)) ?? NONE; }
   private inside(c: Col, x: number, z: number) { const dx = x - c.x, dz = z - c.z; if (c.t === 'c') return dx * dx + dz * dz < c.r * c.r; const u = dx * c.c - dz * c.s, v = dx * c.s + dz * c.c; return Math.abs(u) < c.hx && Math.abs(v) < c.hz; }
@@ -23,7 +23,7 @@ export class Solids {
       if (c.t === 'c') { const d = Math.hypot(dx, dz), m = c.r + r; if (d < m) { const k = d > 1e-4 ? m / d : 0; p.x = c.x + (k ? dx * k : m); p.z = c.z + dz * k; } }
       else { let u = dx * c.c - dz * c.s, v = dx * c.s + dz * c.c; const cu = clamp(u, -c.hx, c.hx), cv = clamp(v, -c.hz, c.hz); const eu = u - cu, ev = v - cv, d = Math.hypot(eu, ev); if (d >= r) continue; if (d > 1e-5) { u = cu + (eu / d) * r; v = cv + (ev / d) * r; } else { const a = c.hx - Math.abs(u), b = c.hz - Math.abs(v); if (a < b) u = Math.sign(u || 1) * (c.hx + r); else v = Math.sign(v || 1) * (c.hz + r); } p.x = c.x + u * c.c + v * c.s; p.z = c.z - u * c.s + v * c.c; }
     }
-    const R = this.bound; p.x = clamp(p.x, -R, R); p.z = clamp(p.z, -R, R);
+    if (this.round) { const d = Math.hypot(p.x, p.z), m = this.round - r; if (d > m) { p.x *= m / d; p.z *= m / d; } } const R = this.bound; p.x = clamp(p.x, -R, R); p.z = clamp(p.z, -R, R);
   }
   /** tia va chạm (đạn, camera). trả về khoảng cách tới vật cản hoặc max */
   ray(o: THREE.Vector3, d: THREE.Vector3, max: number, pad = 0.1, terrain = true) {
@@ -34,7 +34,7 @@ export class Solids {
 const NONE: Col[] = [];
 
 export class WorldMap {
-  group = new THREE.Group(); ground = new Ground(); flora = new Flora(); water!: Water; solids = new Solids(); mats!: Record<Mat, THREE.Material>; banners: THREE.Mesh[] = []; portal!: THREE.Mesh; altarRing!: THREE.Mesh; burnerPos = new THREE.Vector3(); lanternPos: THREE.Vector3[] = []; dummies: THREE.Vector3[] = []; shafts!: THREE.InstancedMesh; realmSeal = 1; private blocks: { g: THREE.Object3D; x: number; z: number; far: number }[] = [];
+  group = new THREE.Group(); ground = new Ground(); flora = new Flora(); water!: Water; solids = new Solids(); mats!: Record<Mat, THREE.Material>; banners: THREE.Mesh[] = []; portal!: THREE.Mesh; altarRing!: THREE.Mesh; teleRing?: THREE.Mesh; burnerPos = new THREE.Vector3(); lanternPos: THREE.Vector3[] = []; dummies: THREE.Vector3[] = []; shafts!: THREE.InstancedMesh; realmSeal = 1; private blocks: { g: THREE.Object3D; x: number; z: number; far: number }[] = [];
   y(k: keyof typeof P) { return this.ground.at(P[k][0], P[k][1]); }
   async build(base: string, hi: boolean, dens: number, tick: (p: number, s: string) => Promise<void>) {
     const G = this.ground; await tick(0.05, 'Khai mở sơn mạch'); G.generate(); this.solids.ground = (x, z) => G.at(x, z); this.group.add(await G.build(base, hi)); await tick(0.3, 'Dựng sơn môn, điện các');
@@ -50,6 +50,8 @@ export class WorldMap {
     b = new Builder(); b.at(P.dorm1[0], yy(-40, 62), P.dorm1[1], 0.7); buildHouse(b); put(b, -40, 62, 230); b = new Builder(); b.at(P.dorm2[0], yy(42, 64), P.dorm2[1], -0.7); buildHouse(b); put(b, 42, 64, 230);
     // Tụ Linh Đài
     b = new Builder(); b.at(P.altar[0], 17, P.altar[1]); for (let i = 0; i < 2; i++) b.cyl('stone', 0, i * 0.28, 0, 6.4 - i * 0.9, 6.3 - i * 0.9, 0.28, 32, undefined, 1.02); const a0 = b.world(0, 0); b.cols.push({ t: 'c', x: a0.x, z: a0.z, r: 6.3, hx: 0, hz: 0, s: 0, c: 1, y0: 16, y1: 17.28, walk: true }, { t: 'c', x: a0.x, z: a0.z, r: 5.4, hx: 0, hz: 0, s: 0, c: 1, y0: 16, y1: 17.56, walk: true }); for (let i = 0; i < 8; i++) { const a = (i / 8) * 6.283, x = Math.cos(a) * 7.6, z = Math.sin(a) * 7.6; b.lathe('stone', x, 0, z, [[0.5, 0], [0.5, 0.2], [0.3, 0.35], [0.26, 1.5], [0.42, 1.7], [0.42, 1.9], [0.12, 2.0], [0, 2.4]], 8, undefined, 1.05); b.circle(x, z, 0.45, 0, 2.4); } put(b, -58, -50, 200);
+    // Truyền Tống Trận
+    b = new Builder(); b.at(13, yy(13, 11), 11); buildArray(b); put(b, 13, 11, 160); void import('./region').then((m) => m.arrayRing(0x4fe0c0)).then((q) => { this.teleRing = q; q.position.set(13, yy(13, 11) + 0.27, 11); this.group.add(q); });
     // cổng bí cảnh
     b = new Builder(); b.at(P.portal[0], 18, P.portal[1]); buildRealmGate(b); put(b, 0, -106, 230);
     // đình hồ + cầu tàu
@@ -114,6 +116,6 @@ export class WorldMap {
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uTime: U.uTime, uSunCol: U.uSunCol }, vertexShader: 'varying vec3 vN; varying vec3 vV; varying float vY; varying float vP; varying float vD; void main(){ vY = position.y; vec4 w = instanceMatrix * vec4( position, 1.0 ); vP = instanceMatrix[3].x; vN = normalize( mat3( instanceMatrix ) * vec3( normal.x, 0.0, normal.z ) ); vV = normalize( cameraPosition - w.xyz ); vD = distance( cameraPosition, w.xyz ); gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'varying vec3 vN; varying vec3 vV; varying float vY, vP, vD; uniform float uTime; uniform vec3 uSunCol; void main(){ float f = pow( abs( dot( normalize( vN ), normalize( vV ) ) ), 2.2 ); float a = f * smoothstep( 0.0, 0.25, vY ) * smoothstep( 1.0, 0.45, vY ) * ( 0.65 + 0.35 * sin( uTime * 0.35 + vP ) ) * smoothstep( 2.0, 9.0, vD ) * smoothstep( 75.0, 40.0, vD ); gl_FragColor = vec4( uSunCol * a * 0.13, 1.0 ); }' }); this.shafts = this.inst(g, m, l, false); this.shafts.renderOrder = 4;
   }
   zone(x: number, z: number) { for (const k of ZONES) if (k.test(x, z)) return k; return null; }
-  update(dt: number, cam: THREE.Vector3, look: THREE.Vector3, view: number) { this.ground.updateLod(cam.x, cam.z, view); this.flora.update(cam, look, view); for (const b of this.blocks) b.g.visible = Math.hypot(b.x - cam.x, b.z - cam.z) < b.far * Math.max(0.7, view); if (this.altarRing) this.altarRing.rotation.y += dt * 0.12; this.shafts.visible = Math.hypot(cam.x + 92, cam.z - 22) < 90; const pm = this.portal.material as THREE.ShaderMaterial; pm.uniforms.uS.value += (this.realmSeal - pm.uniforms.uS.value) * Math.min(1, dt * 2); }
+  update(dt: number, cam: THREE.Vector3, look: THREE.Vector3, view: number) { this.ground.updateLod(cam.x, cam.z, view); this.flora.update(cam, look, view); for (const b of this.blocks) b.g.visible = Math.hypot(b.x - cam.x, b.z - cam.z) < b.far * Math.max(0.7, view); if (this.altarRing) this.altarRing.rotation.y += dt * 0.12; if (this.teleRing) this.teleRing.rotation.y += dt * 0.25; this.shafts.visible = Math.hypot(cam.x + 92, cam.z - 22) < 90; const pm = this.portal.material as THREE.ShaderMaterial; pm.uniforms.uS.value += (this.realmSeal - pm.uniforms.uS.value) * Math.min(1, dt * 2); }
 }
 export function crystalMat(c: number) { const m = new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.22, flatShading: true }); m.name = 'crystal'; m.onBeforeCompile = (s) => { link(s); s.uniforms.uTime = U.uTime; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTime;').replace('#include <opaque_fragment>', '{ float f = pow( 1.0 - abs( dot( normal, normalize( vViewPosition ) ) ), 2.0 ); outgoingLight += emissive * f * 1.6; outgoingLight += vec3( 0.8 ) * pow( max( 0.0, reflect( -normalize( vViewPosition ), normal ).y ), 6.0 ) * 0.5; }\n#include <opaque_fragment>'); }; return m; }

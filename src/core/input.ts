@@ -1,6 +1,6 @@
 /** Gom bàn phím, chuột, cảm ứng, tay cầm thành: vector di chuyển, delta xoay camera, sự kiện nút. Mỗi ngón tay có pointerId riêng nên không chặn nhau. */
-export type Act = 'attack' | 'dodge' | 'jump' | 'interact' | 'lock' | 'sit' | 's1' | 's2' | 's3' | 's4' | 's5' | 'p1' | 'p2' | 'menu' | 'bag' | 'char' | 'skill' | 'map' | 'quest' | 'cult' | 'esc';
-const KEYS: Record<string, Act> = { Space: 'jump', ShiftLeft: 'dodge', KeyF: 'interact', KeyE: 'interact', Tab: 'lock', KeyX: 'sit', Digit1: 's1', Digit2: 's2', Digit3: 's3', Digit4: 's4', Digit5: 's5', KeyQ: 'p1', KeyR: 'p2', KeyB: 'bag', KeyC: 'char', KeyK: 'skill', KeyM: 'map', KeyJ: 'quest', KeyV: 'cult', Escape: 'esc', KeyG: 'menu' };
+export type Act = 'attack' | 'dodge' | 'jump' | 'interact' | 'lock' | 'sit' | 's1' | 's2' | 's3' | 's4' | 's5' | 'p1' | 'p2' | 'menu' | 'bag' | 'char' | 'skill' | 'map' | 'quest' | 'cult' | 'esc' | 'fly' | 'world';
+const KEYS: Record<string, Act> = { Space: 'jump', ShiftLeft: 'dodge', KeyF: 'interact', KeyE: 'interact', Tab: 'lock', KeyX: 'sit', Digit1: 's1', Digit2: 's2', Digit3: 's3', Digit4: 's4', Digit5: 's5', KeyQ: 'p1', KeyR: 'p2', KeyB: 'bag', KeyC: 'char', KeyK: 'skill', KeyM: 'map', KeyJ: 'quest', KeyV: 'cult', Escape: 'esc', KeyG: 'menu', KeyZ: 'fly', KeyT: 'world' };
 export class Input {
   mx = 0; my = 0; lx = 0; ly = 0; zoom = 0; touch = false; onAct: (a: Act) => void = () => {}; onMode: (touch: boolean) => void = () => {}; private k = new Set<string>(); joy = { x: 0, y: 0, on: false }; private look = new Map<number, { x: number; y: number }>(); private pinch = 0; attackHeld = false; locked = false; private pad: boolean[] = []; blocked: () => boolean = () => false; camSens = 1; joySens = 1; private rep = 0;
   constructor(private el: HTMLElement) {

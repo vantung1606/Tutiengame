@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-export interface Dmg { amt: number; dir: THREE.Vector3; kb?: number; crit?: boolean; stun?: number; launch?: number; burn?: number; slow?: number; heavy?: boolean; at?: THREE.Vector3; src?: Entity | null; ranged?: boolean; root?: number }
-export interface Entity { id: number; kind: string; name: string; pos: THREE.Vector3; r: number; h: number; hp: number; maxHp: number; dead: boolean; rank: number; hit(d: Dmg): number; mark: number; targetable: boolean }
+export interface Dmg { amt: number; dir: THREE.Vector3; kb?: number; crit?: boolean; stun?: number; launch?: number; burn?: number; slow?: number; heavy?: boolean; at?: THREE.Vector3; src?: Entity | null; ranged?: boolean; root?: number; raw?: boolean }
+export interface Entity { id: number; kind: string; boss?: boolean; name: string; pos: THREE.Vector3; r: number; h: number; hp: number; maxHp: number; dead: boolean; rank: number; hit(d: Dmg): number; mark: number; targetable: boolean }
 let ids = 1; export const newId = () => ids++;
 /** hẹn giờ theo thời gian game (đứng hình thì cũng dừng) */
 export class Tasks { private l: { t: number; f: () => void; own: object | null }[] = []; private k: { t: number; d: number; f: (t: number, dt: number) => boolean | void; end?: () => void; own: object | null }[] = [];
