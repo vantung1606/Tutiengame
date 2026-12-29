@@ -28,7 +28,7 @@ export const NPCS: NpcDef[] = [
   { id: 'd8', name: 'Hai đệ tử trò chuyện', title: 'Ngoại môn', look: { model: 'lady', cloth: 'ngoaimon', hair: 0x54402f }, at: [11.0, 31.2, PI - 0.9], act: 'talk', lines: ['Hắn bốc phét đấy, đừng nghe.'] },
   ...FOLK,
 ];
-const LADY: Record<string, string> = { danSu: 'vuot', thanhHa: 'duoi', phuongVan: 'vivi', giaoviec: 'shino', haLan: 'shibu', hongCo: 'vuot', bachLinh: 'xoa', tuyetKha: 'shibu', bachChi: 'shino', lanhNgoc: 'vuot', aMan: 'duoi' };
+const LADY: Record<string, string> = { danSu: 'vuot', linhKhe: 'duoi', thanhHa: 'duoi', phuongVan: 'vivi', giaoviec: 'shino', haLan: 'shibu', hongCo: 'vuot', bachLinh: 'xoa', tuyetKha: 'shibu', bachChi: 'shino', lanhNgoc: 'vuot', aMan: 'duoi' };
 /** mỗi người một khuôn mặt, suy từ tên nên lần nào gặp cũng y như cũ */
 export function npcFace(d: NpcDef): Face { let s = 7; for (const c of d.id) s = (s * 31 + c.charCodeAt(0)) >>> 0; const r = () => ((s = (s * 48271 + 11) % 2147483647) / 2147483647); for (let i = 0; i < 4; i++) r(); const mix = (s >>> 7) % 997, m = d.look.model, f = randFace(r, m === 'boss' ? 'guard' : m, 0.62); f.hair = m === 'elder' ? 'bui' : m === 'lady' ? (LADY[d.id] ?? ['shino', 'vivi', 'vuot', 'shibu', 'duoi'][mix % 5]) : ['bui', 'duoi', 'vuot', 'bui', 'xoa'][mix % 5]; if (!/^(lanh|bachL|phuong|thanhH|haLan|hong)/i.test(d.id)) f.mark = 0; if (m !== 'lady') f.scar = r() < 0.18 ? 1 + Math.floor(r() * 3) : 0; return { ...f, ...d.face }; }
 export class Npc {

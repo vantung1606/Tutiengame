@@ -1,0 +1,7 @@
+// Chụp toàn cảnh Vạn Yêu Sơn Mạch: node tests/van.mjs
+import { launch, open } from './h.mjs'; import { god } from './god.mjs'; import fs from 'node:fs';
+const b = await launch(), p = await open(b, { w: 900, h: 520, save: god({ realm: 5, seenA: ['main', 'van'], qd: Array.from({ length: 14 }, (_, i) => 'm' + (i + 1)), pet: '', pets: {} }), set: { gfx: process.argv[2] ?? 'med' } });
+await p.evaluate(async () => { await __g.travel.go('van'); run(1); }); fs.mkdirSync('tests/out/van', { recursive: true });
+const V = { trai: [4, 98, 14, 80, 5], phong: [-52, 26, -86, 12, 6], cot: [14, 34, -10, 6, 7], dam: [50, 30, 84, 6, 9], daiyeu: [0, -40, 0, -88, 9], ho: [-76, -34, -72, -64, 6], tran: [72, -36, 76, -64, 6], toan: [0, 70, 0, -60, 45] };
+for (const [n, [x, z, tx, tz, h]] of Object.entries(V)) { const u = await p.evaluate(([x, z, tx, tz, h]) => { __G.st.s.hp = 1e9; __G.player.hp = 1e9; __G.player.place(x, z, 0); __G.combatT = 0; run(1.6); __G.player.av.root.visible = false; const c = __g.cam ?? __G.cam; c.position.set(x, __G.solids.ground(x, z) + h, z); c.lookAt(tx, __G.solids.ground(tx, tz) + (h > 20 ? 0 : 1.5), tz); c.updateMatrixWorld(true); __g.r.info.reset(); __g.draw(); const s = __g.r.domElement.toDataURL('image/jpeg', .85); return [s, __g.r.info.render.calls, __g.r.info.render.triangles, __G.mobs.length]; }, [x, z, tx, tz, h]); fs.writeFileSync(`tests/out/van/${n}.jpg`, Buffer.from(u[0].split(',')[1], 'base64')); console.log(n, u.slice(1)); }
+console.log(p.errs.slice(0, 5)); await b.close();

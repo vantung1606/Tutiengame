@@ -5,7 +5,7 @@ import { U, link } from '../render/env';
 
 const N = SIZE + 1, CH = 30;
 /** một vùng đất: hàm cao độ và hàm nền [phủ, đất, đá, lát]; kind chọn chất liệu lớp phủ */
-export interface Terrain { kind: 'main' | 'snow' | 'lava'; h(x: number, z: number): number; s(x: number, z: number, slope: number): number[] }
+export interface Terrain { kind: 'main' | 'snow' | 'lava' | 'wild'; h(x: number, z: number): number; s(x: number, z: number, slope: number): number[] }
 const MAIN: Terrain = { kind: 'main', h: heightRaw, s: splatRaw };
 const texCache = new Map<string, Promise<THREE.DataArrayTexture>>();
 export class Ground {
@@ -55,6 +55,10 @@ export class Ground {
           #ifdef T_LAVA
             c = mix( pow( c, vec3( 1.1 ) ) * vec3( 1.05, 0.92, 0.88 ), c * vec3( 0.92, 0.82, 0.78 ), gS.w ); c *= 0.8 + 0.5 * mac.r; { float g0 = dot( c, vec3( 0.35, 0.5, 0.15 ) ); c = mix( c, vec3( g0 ) * vec3( 1.12, 0.94, 0.86 ), 0.8 - gS.w * 0.3 ); }
             { float ck = texture2D( uCaustic, vW.xz * 0.036 ).b, c2 = texture2D( uCaustic, vW.xz * 0.21 ).r, near = smoothstep( 7.5, 4.6, vW.y ); float w = 0.012 + 0.05 * near; float cr = smoothstep( w, 0.0, abs( ck - 0.5 ) - c2 * 0.016 ) * ( 1.0 - gS.w ) * smoothstep( 0.25, 0.6, c2 + near ) * smoothstep( 0.72, 0.93, vWN.y ) * smoothstep( 24.0, 11.0, vW.y ); c = mix( c, vec3( 0.02 ), smoothstep( w * 3.0, 0.0, abs( ck - 0.5 ) ) * 0.6 * smoothstep( 0.72, 0.93, vWN.y ) ); gl = cr * ( 0.55 + 0.45 * sin( uTime * 1.1 + vW.x * 0.3 + vW.z * 0.2 ) ) + near * near * 0.10 * c2; }
+          #endif
+          #ifdef T_WILD
+            { float f2 = texture2D( uCaustic, vW.xz * 0.83 ).r, f3 = texture2D( uCaustic, vW.xz * 2.3 + 0.3 ).a; float lf = smoothstep( 0.44, 0.60, f2 * 0.55 + f3 * 0.45 + ( mac.b - 0.5 ) * 0.55 ) * ( 1.0 - gS.z * 0.85 ), g0 = dot( c, vec3( 0.35, 0.5, 0.15 ) ); vec3 fall = mix( vec3( 0.30, 0.07, 0.035 ), vec3( 0.50, 0.24, 0.08 ), f2 ); c = mix( c, vec3( g0 ) * vec3( 1.22, 1.02, 0.78 ), 0.55 ); c = mix( c, fall * ( 0.45 + g0 * 3.2 ), lf * 0.6 * ( 1.0 - gS.w * 0.75 ) );
+              float mr = smoothstep( 5.6, 4.7, vW.y ); c = mix( c, vec3( 0.045, 0.052, 0.035 ) + vec3( 0.03, 0.06, 0.02 ) * hb, mr * 0.88 ); }
           #endif
           #ifdef T_MAIN
           float wet = smoothstep( 4.55, 3.9, vW.y ) * step( 40.0, vW.x ) * step( vW.z, -20.0 ); c *= mix( vec3( 1.0 ), vec3( 0.50, 0.60, 0.62 ), wet );

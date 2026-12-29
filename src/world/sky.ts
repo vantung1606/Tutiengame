@@ -6,6 +6,7 @@ export const SKY_DAY: SkyLook = { top: 0x2f6fa8, mid: 0x7fb4cf, hor: 0xe9dcc0, c
 export const SKY_REALM: SkyLook = { top: 0x070814, mid: 0x1c1430, hor: 0x6e2430, cloud: 0x40203c, cloudAmt: 0.78, stars: 1, sun: 0.35 };
 export const SKY_SNOW: SkyLook = { top: 0x17305c, mid: 0x5f8dbd, hor: 0xd6dfee, cloud: 0xc9d6ea, cloudAmt: 0.42, stars: 0.5, sun: 0.7, far: 0xbfd6f2, au: 1 };
 export const SKY_FIRE: SkyLook = { top: 0x1a0d12, mid: 0x5a2219, hor: 0xd0622a, cloud: 0x3a211f, cloudAmt: 0.8, stars: 0, sun: 0.5, far: 0x54302c };
+export const SKY_WILD: SkyLook = { top: 0x2a2458, mid: 0x9a5f86, hor: 0xffb573, cloud: 0xffc9a0, cloudAmt: 0.62, stars: 0.35, sun: 1, far: 0xb890a8 };
 export const SKY_TOWER: SkyLook = { top: 0x0f1c46, mid: 0x4d62ab, hor: 0xf0c7b4, cloud: 0xd9c4dd, cloudAmt: 0.5, stars: 1, sun: 0.9, far: 0x9a9cc8, au: 0.5 };
 export class Sky {
   group = new THREE.Group(); dome: THREE.Mesh; mat: THREE.ShaderMaterial; far: THREE.Mesh; birds: THREE.InstancedMesh; private bt = 0;

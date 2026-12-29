@@ -36,6 +36,9 @@ export function foliageMaterial(map: THREE.Texture, def: Record<string, string> 
         #ifdef SNOWY
           diffuseColor.rgb = mix( diffuseColor.rgb * vec3( 0.72, 0.86, 0.95 ), vec3( 0.82, 0.89, 0.97 ), lf * smoothstep( 0.35, 0.75, vMapUv.y * 2.0 - floor( vMapUv.y * 2.0 ) + tx.g * 0.5 ) * 0.92 + ( 1.0 - lf ) * 0.18 );
         #endif
+        #ifdef WILD
+          { float pk = lf * smoothstep( 1.02, 1.3, tx.r / max( tx.g, 0.01 ) ); vec3 mp = mix( vec3( 0.30, 0.022, 0.016 ), vec3( 0.80, 0.21, 0.045 ), clamp( tx.g * 1.15 - 0.22, 0.0, 1.0 ) ) * vColor.r * 0.95; diffuseColor.rgb = mix( diffuseColor.rgb * mix( vec3( 1.0 ), vec3( 0.92, 0.80, 0.70 ), lf ), mp, pk ); }
+        #endif
         #ifdef CHAR
           diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.045, 0.036, 0.034 ), 0.88 );
         #endif
@@ -105,30 +108,30 @@ export class Flora {
     rk.forEach((l, k) => this.inst(rockGeo(k + 1), rm, l, 130, { cell: 50, shadow: true, lod: rockGeo(k + 1, 1) })); this.rockMat = rm; this.leafMat = m;
   }
   /** rải cây đá cho vùng khác: ok(x,z) quyết định chỗ được phép mọc */
-  async region(G: Ground, o: { def: 'SNOWY' | 'CHAR'; dens: number; trees: number; rocks: number; ok(x: number, z: number): boolean; tree(x: number, z: number): number }) {
-    const [leaf, stone] = await Promise.all([loadTex('world/leaves.webp', true, true), loadTex('world/stone.webp', true, true)]); const d = { [o.def]: '' }, { m, depth } = foliageMaterial(leaf, d), rm = rockMaterial(stone, d), r = rng(o.def === 'CHAR' ? 91 : 78), slope = new THREE.Vector2(); this.rockMat = rm; this.leafMat = m;
+  async region(G: Ground, o: { def: 'SNOWY' | 'CHAR' | 'WILD'; dens: number; trees: number; rocks: number; ok(x: number, z: number): boolean; tree(x: number, z: number): number }) {
+    const [leaf, stone] = await Promise.all([loadTex('world/leaves.webp', true, true), loadTex('world/stone.webp', true, true)]); const d: Record<string, string> = { [o.def]: '' }, { m, depth } = foliageMaterial(leaf, d), rm = rockMaterial(stone, d), r = rng(o.def === 'CHAR' ? 91 : 78), slope = new THREE.Vector2(); this.rockMat = rm; this.leafMat = m;
     const circle = (x: number, z: number, rad: number, y: number, h: number) => this.cols.push({ t: 'c', x, z, r: rad, hx: 0, hz: 0, s: 0, c: 1, y0: y - 1, y1: y + h, walk: false });
-    const tl: number[][][] = [[], [], []], put: [number, number][] = []; let c = 0; for (let i = 0; i < 9000 && c < o.trees * o.dens; i++) { const x = (r() - 0.5) * 280, z = (r() - 0.5) * 280; if (!o.ok(x, z) || r() > o.tree(x, z) || !this.free(x, z)) continue; G.slope(x, z, slope); if (slope.length() > 0.95) continue; if (put.some((p) => Math.hypot(p[0] - x, p[1] - z) < 3.6)) continue; put.push([x, z]); const s = 0.75 + r() * 0.8, y = G.at(x, z); tl[c % 3].push([x, y - 0.25, z, s, r() * 6.28]); circle(x, z, 0.32 * s, y, 7); c++; }
-    for (let k = 0; k < 3; k++) if (tl[k].length) { if (o.def === 'CHAR') this.inst(dead(k + 31), m, tl[k], 130, { cell: 46, depth, shadow: true }); else this.inst(pine(k + 11), m, tl[k], 170, { cell: 46, depth, shadow: true, lod: pine(k + 11, true) }); }
+    const tl: number[][][] = [[], [], []], put: [number, number][] = []; let c = 0; for (let i = 0; i < 9000 && c < o.trees * o.dens; i++) { const x = (r() - 0.5) * 280, z = (r() - 0.5) * 280; if (!o.ok(x, z) || r() > o.tree(x, z) || !this.free(x, z)) continue; G.slope(x, z, slope); if (slope.length() > 0.95) continue; if (put.some((p) => Math.hypot(p[0] - x, p[1] - z) < 3.6)) continue; put.push([x, z]); const s = (0.75 + r() * 0.8) * (o.def === 'WILD' && c % 3 < 2 ? 1.75 : 1), y = G.at(x, z); tl[c % 3].push([x, y - 0.25, z, s, r() * 6.28]); circle(x, z, 0.32 * s, y, 7); c++; }
+    for (let k = 0; k < 3; k++) if (tl[k].length) { if (o.def === 'WILD' && k < 2) this.inst(peach(k + 51), m, tl[k], 170, { cell: 46, depth, shadow: true }); else if (o.def === 'CHAR') this.inst(dead(k + 31), m, tl[k], 130, { cell: 46, depth, shadow: true }); else this.inst(pine(k + 11), m, tl[k], 170, { cell: 46, depth, shadow: true, lod: pine(k + 11, true) }); }
     const rk: number[][][] = [[], [], []]; for (let i = 0; i < o.rocks; i++) { const x = (r() - 0.5) * 280, z = (r() - 0.5) * 280; if (!o.ok(x, z) || !this.free(x, z)) continue; G.slope(x, z, slope); if (slope.length() > 0.8) continue; const y = G.at(x, z), s = r() < 0.2 ? 1.2 + r() * 1.9 : 0.25 + r() * 0.55, tall = o.def === 'CHAR' && s > 1.2 ? 1.5 + r() : 1; rk[i % 3].push([x, y - s * 0.12, z, s, r() * 6.28, r() * 0.3, r() * 0.3, tall]); if (s > 0.55) circle(x, z, s * 0.86, y, s * 0.8 * tall); } rk.forEach((l, k) => l.length && this.inst(rockGeo(k + 1), rm, l, 130, { cell: 50, shadow: true, lod: rockGeo(k + 1, 1) }));
   }
   dispose() { for (const c of this.cells) { c.m.dispose(); for (const g of c.g ?? [c.m.geometry]) g.dispose(); } this.rockMat?.dispose(); this.leafMat?.dispose(); }
   rockMat!: THREE.Material; leafMat!: THREE.Material;
   /** cỏ GPU: lưới bụi cỏ cuộn theo camera, cao độ và mặt nạ lấy từ texture địa hình */
-  buildGrass(G: Ground, count: number, T: number) {
+  buildGrass(G: Ground, count: number, T: number, tone = new THREE.Vector3(1, 1, 1)) {
     if (this.grass) { this.group.remove(this.grass); this.grass.geometry.dispose(); this.gmat!.dispose(); this.grass = null; } if (!count) return; const pos: number[] = [], nx: number[] = [], ix: number[] = []; for (let b = 0; b < 3; b++) { const a = b * 2.1, dx = Math.cos(a), dz = Math.sin(a), ox = Math.cos(a + 1) * 0.09, oz = Math.sin(a + 1) * 0.09, h = [0.42, 0.33, 0.37][b], o = pos.length / 3; for (const [s, t] of [[-1, 0], [1, 0], [-0.75, 0.5], [0.75, 0.5], [0, 1]]) { pos.push(ox + dx * s * 0.026 + dz * t * t * 0.13, h * t, oz + dz * s * 0.026 - dx * t * t * 0.13); nx.push(dz * 0.4, 0.9, -dx * 0.4); } ix.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4); }
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nx, 3)); g.setIndex(ix); const r = rng(9), of = new Float32Array(count * 4); for (let i = 0; i < count; i++) of.set([r() * T, r() * T, r(), r()], i * 4); g.setAttribute('aO', new THREE.InstancedBufferAttribute(of, 4)); g.instanceCount = count;
-    const m = (this.gmat = new THREE.ShaderMaterial({ lights: true, fog: true, side: THREE.DoubleSide, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uT: { value: T }, uC: { value: new THREE.Vector2() } },
+    const m = (this.gmat = new THREE.ShaderMaterial({ lights: true, fog: true, side: THREE.DoubleSide, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights), ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uT: { value: T }, uTn: { value: tone }, uC: { value: new THREE.Vector2() } },
       vertexShader: `#include <common>
         #include <fog_pars_vertex>
         #include <shadowmap_pars_vertex>
-        attribute vec4 aO; uniform sampler2D uH, uSpl; uniform float uT, uTime, uWind; uniform vec2 uC; uniform vec4 uPlayer; varying vec3 vC; varying vec3 vNN;
+        attribute vec4 aO; uniform sampler2D uH, uSpl; uniform vec3 uTn; uniform float uT, uTime, uWind; uniform vec2 uC; uniform vec4 uPlayer; varying vec3 vC; varying vec3 vNN;
         void main(){ vec2 p = mod( aO.xy - uC + uT * 0.5, uT ) - uT * 0.5; float d = length( p ); p += uC; vec2 uv = ( p + 150.5 ) / 301.0; vec4 sp = texture2D( uSpl, uv ); float y = texture2D( uH, uv ).r;
           float w = smoothstep( 0.35, 0.75, sp.x ) * smoothstep( uT * 0.5, uT * 0.34, d ); float cl = sin( p.x * 0.35 ) * sin( p.y * 0.31 + 1.0 ) * 0.25 + 0.95;
           float a = aO.z * 6.2832; mat2 R = mat2( cos( a ), -sin( a ), sin( a ), cos( a ) ); float s = ( 0.65 + aO.w * 0.75 ) * w * cl; vec3 q = position; q.xz = R * q.xz * ( 0.8 + 0.2 * s ); q *= vec3( step( 0.05, w ) ); q.y *= s;
           float t = position.y * 2.4; float wv = sin( uTime * 1.6 + p.x * 0.45 + p.y * 0.3 ) * 0.5 + sin( uTime * 3.7 + p.x * 1.3 ) * 0.2 + 0.25; q.xz += vec2( 0.8, 0.4 ) * wv * t * t * 0.11 * s * uWind;
           vec2 pd = p - uPlayer.xz; float pl = length( pd ); float push = smoothstep( 0.9, 0.15, pl ) * step( abs( y - uPlayer.y ), 1.0 ); q.xz += pd / max( pl, 0.05 ) * push * 0.3 * t; q.y *= 1.0 - push * 0.55;
-          vec3 wp = vec3( p.x + q.x, y + q.y - 0.02, p.y + q.z ); vec3 dark = vec3( 0.045, 0.10, 0.028 ), tip = mix( vec3( 0.17, 0.30, 0.10 ), vec3( 0.38, 0.38, 0.15 ), aO.w * smoothstep( 0.0, 1.0, sin( p.x * 0.09 ) * 0.5 + 0.5 ) ); vC = mix( dark, tip, clamp( t, 0.0, 1.0 ) );
+          vec3 wp = vec3( p.x + q.x, y + q.y - 0.02, p.y + q.z ); vec3 dark = vec3( 0.045, 0.10, 0.028 ), tip = mix( vec3( 0.17, 0.30, 0.10 ), vec3( 0.38, 0.38, 0.15 ), aO.w * smoothstep( 0.0, 1.0, sin( p.x * 0.09 ) * 0.5 + 0.5 ) ); vC = mix( dark, tip, clamp( t, 0.0, 1.0 ) ) * uTn;
           if ( aO.z > 0.965 && position.y > 0.36 ) vC = aO.w > 0.5 ? vec3( 0.95, 0.90, 0.75 ) : vec3( 0.62, 0.55, 0.95 );
           vNN = normalize( vec3( R * normal.xz * 0.5, 1.0 ).xzy ); vec4 worldPosition = vec4( wp, 1.0 ); vec3 transformedNormal = normalMatrix * vNN;
           vec4 mvPosition = viewMatrix * worldPosition; gl_Position = projectionMatrix * mvPosition;

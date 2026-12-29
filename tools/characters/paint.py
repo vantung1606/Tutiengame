@@ -191,6 +191,9 @@ PAL=dict(
  dem=dict(main='#1c1e26',hem='#121318',trim='#2c303c',trim2='#1c1f28',inner='#2a2d38',inner2='#1a1c24',gold='#5a6070',gold2='#2c303a',pants='#15161c',ribbon='#7a1c24',jade='#c83a3a',boot='#0c0c10',under='#24262e',mot='tron',vien='khong'),
  hong=dict(main='#c81c24',hem='#8a0c18',trim='#2a0c10',trim2='#1a0608',inner='#f0c050',inner2='#c8862c',gold='#ffd870',gold2='#9a5a18',pants='#8a1018',ribbon='#ffd060',jade='#ffe8a0',boot='#4a0a10',mot='hoa',vien='hoi',acc='#ffcf60'),
  tien=dict(main='#ffffff',hem='#cfe4ff',trim='#f0d890',trim2='#d0b060',inner='#f4faff',inner2='#d0e0ff',gold='#ffe9a8',gold2='#c8a048',pants='#ffffff',ribbon='#ffe0a0',jade='#b0f0ff',boot='#e0d0a8',under='#ffffff',mot='phuong',vien='song',acc='#a8dcff'),
+ hovuong=dict(main='#1a1c26',hem='#0c0e16',trim='#3a6a9a',trim2='#24486c',inner='#c8d8e6',inner2='#7a94ac',gold='#8fdcff',gold2='#2a5a80',pants='#14161e',ribbon='#8fdcff',jade='#a8ecff',boot='#0a0b10',mot='cot',vien='tram',acc='#6fc0f0'),
+ vanyeu=dict(main='#2c5a50',hem='#14322e',trim='#c89a4a',trim2='#8a6424',inner='#f0e4c0',inner2='#c0a878',gold='#ffd890',gold2='#7a5a24',pants='#1c3c38',ribbon='#e86a3a',jade='#ff9a5a',boot='#1a2a24',mot='vay',vien='lua' if 0 else 'day',acc='#e8b060'),
+ hukhong=dict(main='#3a3f7a',hem='#14163a',trim='#d8dcf8',trim2='#a8b0e0',inner='#f4f4ff',inner2='#b0b4e8',gold='#e8e0ff',gold2='#6a60b0',pants='#20244e',ribbon='#b8a8ff',jade='#d0c8ff',boot='#0e1028',mot='sao',vien='song',acc='#c8c0ff'),
  maton=dict(main='#2a0a10',hem='#8a0c14',trim='#c81c1c',trim2='#8a0f10',inner='#1a0608',inner2='#0a0304',gold='#ff5a30',gold2='#7a140c',pants='#16060a',ribbon='#e02020',jade='#ff3030',boot='#100406',under='#2a1a1c',mot='lua',vien='tram',acc='#ff8a30'))
 if __name__=='__main__':
     out=sys.argv[1];only=sys.argv[2:] or PAL
