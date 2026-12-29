@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { decorate, type Spots } from '../life/scenes';
 import { Ground } from './ground';
 import { Flora, rockGeo } from './flora';
 import { Water } from './water';
@@ -34,7 +35,7 @@ export class Solids {
 const NONE: Col[] = [];
 
 export class WorldMap {
-  group = new THREE.Group(); ground = new Ground(); flora = new Flora(); water!: Water; solids = new Solids(); mats!: Record<Mat, THREE.Material>; banners: THREE.Mesh[] = []; portal!: THREE.Mesh; altarRing!: THREE.Mesh; teleRing?: THREE.Mesh; burnerPos = new THREE.Vector3(); lanternPos: THREE.Vector3[] = []; dummies: THREE.Vector3[] = []; shafts!: THREE.InstancedMesh; realmSeal = 1; private blocks: { g: THREE.Object3D; x: number; z: number; far: number }[] = [];
+  group = new THREE.Group(); ground = new Ground(); flora = new Flora(); water!: Water; solids = new Solids(); mats!: Record<Mat, THREE.Material>; banners: THREE.Mesh[] = []; portal!: THREE.Mesh; altarRing!: THREE.Mesh; teleRing?: THREE.Mesh; burnerPos = new THREE.Vector3(); lanternPos: THREE.Vector3[] = []; dummies: THREE.Vector3[] = []; shafts!: THREE.InstancedMesh; realmSeal = 1; spots!: Spots; private blocks: { g: THREE.Object3D; x: number; z: number; far: number }[] = [];
   y(k: keyof typeof P) { return this.ground.at(P[k][0], P[k][1]); }
   async build(base: string, hi: boolean, dens: number, tick: (p: number, s: string) => Promise<void>) {
     const G = this.ground; await tick(0.05, 'Khai mở sơn mạch'); G.generate(); this.solids.ground = (x, z) => G.at(x, z); this.group.add(await G.build(base, hi)); await tick(0.3, 'Dựng sơn môn, điện các');
@@ -65,7 +66,7 @@ export class WorldMap {
     b.push(88, 0, 34); b.box('arch', 0, 1.0, 0, 3.4, 0.12, 0.3, AT.wood); b.box('arch', 0, 0.35, 0, 3.4, 0.12, 0.4, AT.wood); for (const s of [1, -1]) b.box('arch', s * 1.6, 0.6, 0, 0.14, 1.3, 0.5, AT.dred); for (let i = 0; i < 6; i++) { b.box('arch', -1.25 + i * 0.5, 1.15, 0.05, 0.06, 1.5, 0.04, AT.plaster, 0, 1.1); b.box('arch', -1.25 + i * 0.5, 0.52, 0.06, 0.22, 0.05, 0.08, AT.brass); } b.solid(0, 0, 1.7, 0.3, 0, 1.8); b.pop();
     put(b, 20, 26, 320);
     await tick(0.55, 'Gieo linh mộc, dẫn thủy');
-    this.props(put); await this.flora.build(G, dens); this.group.add(this.flora.group); this.solids.add(this.flora.cols); this.water = new Water(G); this.group.add(this.water.group); await this.statues(base); this.caveRocks(); this.effects(); await tick(0.75, 'Triệu gọi đệ tử');
+    this.props(put); this.spots = decorate('main', yy, (b, x, z, far) => { this.flora.avoid.push(...b.cols); put(b, x, z, far); }); await this.flora.build(G, dens); this.group.add(this.flora.group); this.solids.add(this.flora.cols); this.water = new Water(G); this.group.add(this.water.group); await this.statues(base); this.caveRocks(); this.effects(); await tick(0.75, 'Triệu gọi đệ tử');
   }
   private inst(g: THREE.BufferGeometry, m: THREE.Material, l: THREE.Matrix4[], shadow = true) { const i = new THREE.InstancedMesh(g, m, l.length); l.forEach((x, k) => i.setMatrixAt(k, x)); i.castShadow = shadow; i.receiveShadow = true; i.computeBoundingSphere(); i.matrixAutoUpdate = false; this.group.add(i); return i; }
   private props(put: (b: Builder, x: number, z: number, far?: number) => void) {

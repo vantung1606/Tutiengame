@@ -57,3 +57,4 @@ Cần Google Chrome (đổi đường dẫn bằng biến `CHROME`). `skills` th
 - `src/game/story.ts`: dẫn truyện, sáu chương, vĩ thanh, cẩm nang.
 - `src/game/folk.ts`: NPC của ba vùng.
 - `node tests/items.mjs`: kiểm tra model, linh thú, truyện, nhiệm vụ phụ mới.
+- `node tests/life.mjs`: đồ bày trên map không chặn NPC, lối đi, nhiệm vụ; đọc đủ 18 dấu tích; chim đậu rồi bay. `node tests/gallery.mjs main` chụp gần từng góc cảnh.

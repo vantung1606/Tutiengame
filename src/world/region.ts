@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { decorate, type Spots } from '../life/scenes';
 import { Ground, type Terrain } from './ground';
 import { Flora, rockGeo } from './flora';
 import { Solids, crystalMat } from './map';
@@ -105,13 +106,13 @@ export class Weather {
 }
 
 export class Region {
-  group = new THREE.Group(); ground: Ground; flora = new Flora(); solids = new Solids(); ring!: THREE.Mesh; fire: THREE.Vector3[] = []; steam: THREE.Vector3[] = []; plume = new THREE.Vector3(); private blocks: { g: THREE.Object3D; x: number; z: number; far: number }[] = []; private own: { dispose(): void }[] = [];
+  group = new THREE.Group(); ground: Ground; flora = new Flora(); solids = new Solids(); ring!: THREE.Mesh; spots!: Spots; fire: THREE.Vector3[] = []; steam: THREE.Vector3[] = []; plume = new THREE.Vector3(); private blocks: { g: THREE.Object3D; x: number; z: number; far: number }[] = []; private own: { dispose(): void }[] = [];
   constructor(public d: RegionDef) { this.ground = new Ground(d.terrain); }
   add(m: THREE.Mesh) { this.group.add(m); this.own.push(m.geometry, m.material as THREE.Material); }
   /** cụm tinh thể nhô từ đất */
   crystals(c: number, l: { x: number; z: number }[], k: number) { const r = rng(l.length * 7 + 1), M: THREE.Matrix4[] = []; for (const n of l) for (let j = 0; j < 5; j++) { const q = j ? 0.5 : 0; const x = n.x + (r() - 0.5) * k * q * 1.3, z = n.z + (r() - 0.5) * k * q * 1.3, s = (j ? 0.45 + r() * 0.4 : 1) * k; M.push(new THREE.Matrix4().compose(new THREE.Vector3(x, this.ground.at(x, z) - 0.15, z), new THREE.Quaternion().setFromEuler(new THREE.Euler((r() - 0.5) * (j ? 1 : 0.3), r() * 6, (r() - 0.5) * (j ? 1 : 0.3))), new THREE.Vector3(0.17 * s, 1.15 * s, 0.17 * s))); if (!j && k > 1.4) this.solids.add([{ t: 'c', x, z, r: 0.3 * k, hx: 0, hz: 0, s: 0, c: 1, y0: this.ground.at(x, z) - 1, y1: this.ground.at(x, z) + k, walk: false }]); } const tip = new THREE.CylinderGeometry(0, 1, 0.4, 6, 1); tip.translate(0, 1.02, 0); const bd = new THREE.CylinderGeometry(1, 0.78, 0.84, 6, 1); bd.translate(0, 0.41, 0); const m = crystalMat(c); this.own.push(m, tip, bd); for (const g of [tip, bd]) { const im = new THREE.InstancedMesh(g, m, M.length); M.forEach((x, i) => im.setMatrixAt(i, x)); im.computeBoundingSphere(); im.matrixAutoUpdate = false; this.group.add(im); } }
   async build(base: string, hi: boolean, dens: number, M: Record<Mat, THREE.Material>) {
-    const G = this.ground, d = this.d; G.generate(); this.solids.ground = (x, z) => G.at(x, z); this.solids.bound = 136; this.group.add(await G.build(base, hi)); const W = weather(M, d.def === 'SNOWY' ? 'snow' : 'ash'); d.build(this, (b, x, z, far = 260) => { this.solids.add(b.cols); const g = b.flush(W); this.group.add(g); this.blocks.push({ g, x, z, far }); });
+    const G = this.ground, d = this.d; G.generate(); this.solids.ground = (x, z) => G.at(x, z); this.solids.bound = 136; this.group.add(await G.build(base, hi)); const W = weather(M, d.def === 'SNOWY' ? 'snow' : 'ash'); const put = (b: Builder, x: number, z: number, far = 260) => { this.solids.add(b.cols); const g = b.flush(b.raw ? M : W); this.group.add(g); this.blocks.push({ g, x, z, far }); }; d.build(this, put); this.spots = decorate(d.id, (x, z) => G.at(x, z), (b, x, z, far) => { this.flora.avoid.push(...b.cols); put(b, x, z, far); });
     await this.flora.region(G, { def: d.def, dens, trees: d.trees, rocks: d.rocks, ok: (x, z) => !d.clear(x, z), tree: d.tree }); this.group.add(this.flora.group); this.solids.add(this.flora.cols); this.ring = await arrayRing(d.def === 'CHAR' ? 0xff7a30 : 0x6fd0ff); this.ring.position.set(d.array[0], G.at(d.array[0], d.array[1]) + 0.27, d.array[1]); this.group.add(this.ring); void rockGeo;
   }
   zone(x: number, z: number) { return this.d.zones.find((k) => k.test(x, z)) ?? null; }

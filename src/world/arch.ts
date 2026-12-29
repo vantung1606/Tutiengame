@@ -14,7 +14,7 @@ export type Mat = 'stone' | 'roof' | 'arch' | 'lit';
 export interface Col { t: 'c' | 'b'; x: number; z: number; r: number; hx: number; hz: number; s: number; c: number; y0: number; y1: number; walk: boolean }
 
 export class Builder {
-  g: Record<Mat, THREE.BufferGeometry[]> = { stone: [], roof: [], arch: [], lit: [] }; cols: Col[] = []; private m = new THREE.Matrix4(); private stack: THREE.Matrix4[] = [];
+  g: Record<Mat, THREE.BufferGeometry[]> = { stone: [], roof: [], arch: [], lit: [] }; cols: Col[] = []; /** không phủ tuyết, tro lên khối này */ raw = false; private m = new THREE.Matrix4(); private stack: THREE.Matrix4[] = [];
   /** gốc đặt công trình */
   at(x: number, y: number, z: number, ry = 0) { this.m.makeRotationY(ry).setPosition(x, y, z); return this; }
   push(x: number, y: number, z: number, ry = 0) { this.stack.push(this.m.clone()); this.m.multiply(new THREE.Matrix4().makeRotationY(ry).setPosition(x, y, z)); return this; }

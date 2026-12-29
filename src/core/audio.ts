@@ -40,6 +40,15 @@ export class Sfx {
       case 'mind': s(1.4, 'sine', 210, 208, 0.35, 0, 0.05); s(1.4, 'sine', 216, 205, 0.35, 0, 0.05); s(0.9, 'sine', 1240, 620, 0.13, 0.05); break;
       case 'space': s(1.0, 'sine', 1300, 70, 0.3); n(0.9, 'bandpass', 5200, 200, 0.6, 4, 0.02); s(0.7, 'triangle', 60, 36, 0.8, 0.2); break;
       case 'swordrain': n(0.12, 'bandpass', 5200, 2200, 0.5, 2); s(0.25, 'sine', 3100, 2500, 0.09); s(0.09, 'sine', 170, 60, 0.4); break;
+      case 'flap': for (let i = 0; i < 6; i++) n(0.05, 'bandpass', 1500, 900, 0.35 - i * 0.04, 1.2, 0.012, i * 0.055 + Math.random() * 0.01); break;
+      case 'bird': { const q = 2600 + Math.random() * 1600, m = 2 + Math.floor(Math.random() * 4); for (let i = 0; i < m; i++) s(0.09, 'sine', q * (1 + (i % 2) * 0.12), q * (1.18 - (i % 3) * 0.12), 0.13, i * 0.13, 0.015); break; }
+      case 'caw': for (let i = 0; i < 2; i++) { s(0.24, 'sawtooth', 620, 470, 0.09, i * 0.36, 0.03); n(0.22, 'bandpass', 1300, 900, 0.2, 3, 0.03, i * 0.36); } break;
+      case 'hen': for (let i = 0; i < 3; i++) s(0.07, 'triangle', 620 + i * 60, 480, 0.16, i * 0.16, 0.01); s(0.2, 'triangle', 900, 560, 0.14, 0.5, 0.02); break;
+      case 'forge': for (const f of [1560, 2380, 3710]) s(0.42, 'sine', f, f * 0.99, 0.11); n(0.05, 'highpass', 4200, 3600, 0.4); break; case 'chisel': for (const f of [2900, 4300]) s(0.1, 'sine', f, f * 0.98, 0.09); n(0.06, 'bandpass', 2600, 1400, 0.5, 1.5); break;
+      case 'crackle': for (let i = 0; i < 4; i++) n(0.02 + Math.random() * 0.03, 'highpass', 1800 + Math.random() * 2600, 1400, 0.5, 1, 0.002, Math.random() * 0.35); break; case 'frog': for (let i = 0; i < 5; i++) s(0.06, 'square', 190, 240, 0.05, i * 0.075, 0.01); break;
+      case 'qin': { const q = [220, 247.5, 277.2, 330, 370, 440][Math.floor(Math.random() * 6)]; s(1.8, 'triangle', q, q, 0.2); s(1.2, 'sine', q * 2, q * 2, 0.08); n(0.03, 'bandpass', 2400, 1200, 0.2); break; } case 'bell': for (const [f, v] of [[131, 0.6], [262, 0.35], [393, 0.22], [559, 0.12]]) s(5, 'sine', f, f * 0.996, v, 0, 0.02); break;
+      case 'gust': n(2.6, 'bandpass', 260, 620, 0.55, 1.4, 1.1); break; case 'howl': s(2.2, 'sine', 380, 520, 0.12, 0, 0.5); s(1.6, 'sine', 520, 340, 0.1, 1.7, 0.2); break; case 'icecrack': n(0.05, 'highpass', 3000, 2000, 0.6); s(0.7, 'sine', 900, 180, 0.12, 0.02); break;
+      case 'lava': s(0.24, 'sine', 90, 170, 0.5, 0, 0.05); n(0.3, 'lowpass', 500, 140, 0.4, 1, 0.05); break; case 'rumble': n(3.4, 'lowpass', 120, 60, 1, 1, 0.9); s(3, 'sine', 42, 34, 0.5, 0, 0.8); break;
       case 'pickup': s(0.22, 'sine', 880, 890, 0.2); s(0.35, 'sine', 1320, 1330, 0.18, 0.07); break;
       case 'gulp': s(0.12, 'sine', 300, 520, 0.4); s(0.6, 'sine', 660, 990, 0.12, 0.1, 0.1); break;
       case 'level': [523, 659, 784, 1046, 1318].forEach((f, i) => s(1.2, 'sine', f, f, 0.18, i * 0.09, 0.01)); break;
